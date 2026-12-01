@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Перекуп PRO — Парсер Авито</title>
+<title>Avitonko — Парсер Авито</title>
 <script src="https://telegram.org"></script>
 <style>
   :root {
@@ -96,7 +96,7 @@
 <input type="radio" name="navtab" id="r-settings">
 
 <div class="header">
-  <div class="brand"><div class="dot"></div>Перекуп <span>PRO</span></div>
+  <div class="brand"><div class="dot"></div>Avito<span>nko</span></div>
   <div class="badge" id="parseStatus">● Парсер готов</div>
 </div>
 
@@ -178,7 +178,7 @@
   const plan = params.get('plan');
   const planEl = document.getElementById('planText');
   if (plan === 'owner') planEl.innerText = '👑 Создатель бота';
-  else if (plan === 'paid') planEl.innerText = '💎 Перекуп PRO';
+  else if (plan === 'paid') planEl.innerText = 'Avitonko PRO';
   else planEl.innerText = '🎁 Пробный период';
 
   const botUsername = params.get('bot') || '';
