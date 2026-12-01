@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Перекуп PRO — Парсер Авито</title>
+<script src="https://telegram.org"></script>
+<style>
+  :root {
+    --bg-main: #080B09;
+    --bg-card: #111613;
+    --bg-card-hover: #171E1A;
+    --border-subtle: rgba(16, 185, 129, 0.16);
+    --green-primary: #10B981;
+    --green-bright: #00E676;
+    --green-glow: rgba(16, 185, 129, 0.25);
+    --text-main: #F3F7F5;
+    --text-muted: #84968C;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 16px 16px 105px 16px;
+    overflow-x: hidden;
+    background-image: radial-gradient(circle at 50% -10%, rgba(16, 185, 129, 0.14), transparent 55%);
+  }
+
+  /* Шапка */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--green-bright);
+    box-shadow: 0 0 12px var(--green-bright);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.25); }
+  }
+
+  .brand-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .brand-title span {
+    color: var(--green-bright);
+  }
+
+  .status-pill {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid var(--border-subtle);
+    color: var(--green-bright);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Мягкие переходы вкладок */
+  .tab-section {
+    display: none;
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+    transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tab-section.active {
+    display: block;
+  }
+
+  .tab-section.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* Карточки лотов */
+  .lot-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 22px;
+    padding: 16px;
+    margin-bottom: 14px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .lot-card:active {
+    transform: scale(0.98);
+    border-color: var(--green-primary);
+  }
+
+  .lot-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .lot-cat {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.04);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .lot-badge {
+    background: linear-gradient(135deg, #10B981, #059669);
+    color: #031A11;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .lot-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    line-height: 1.35;
+  }
+
+  .price-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 12px;
+    border-radius: 16px;
+    margin-bottom: 12px;
+  }
+
+  .price-box small {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .price-val {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .price-val.profit {
+    color: var(--green-bright);
+  }
+
+  .btn-avito {
+    display: block;
+    width: 100%;
+    text-align: center;
+    text-decoration: none;
+    background: var(--green-primary);
+    color: #041C12;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px;
+    border-radius: 999px;
+    box-shadow: 0 4px 18px var(--green-glow);
+    transition: opacity 0.2s ease, transform 0.15s ease;
+  }
+
+  .btn-avito:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+
+  /* Поиск по рынку */
+  .search-input {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 13px 18px;
+    color: var(--text-main);
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 16px;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .search-input:focus {
+    border-color: var(--green-bright);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  }
+
+  .market-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .market-name {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+
+  .market-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .market-price {
+    text-align: right;
+  }
+
+  .market-price strong {
+    display: block;
+    color: var(--green-bright);
+    font-size: 15px;
+  }
+
+  .market-price span {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Настройки (тумблеры и пилюли городов) */
+  .section-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 14px 0 10px 4px;
+    font-weight: 600;
+  }
+
+  .city-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .city-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .city-pill.active {
+    background: var(--green-primary);
+    color: #031A11;
+    font-weight: 700;
+    border-color: var(--green-bright);
+    box-shadow: 0 4px 14px var(--green-glow);
+  }
+
+  .toggle-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .switch {
+    position: relative;
+    width: 48px;
+    height: 28px;
+  }
+
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #1F2923;
+    border-radius: 999px;
+    transition: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  input:checked + .slider {
+    background-color: var(--green-primary);
+    box-shadow: 0 0 12px var(--green-glow);
+  }
+
+  input:checked + .slider:before {
+    transform: translateX(20px);
+  }
+
+  /* Закруглённая нижняя панель навигации-капсула */
+  .bottom-nav-wrap {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+  }
+
+  .bottom-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    max-width: 440px;
+    background: rgba(17, 22, 19, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    border-radius: 999px;
+    padding: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  }
+
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 11px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-btn.active {
+    background: linear-gradient(135deg, #10B981, #059669);
+    color: #031A11;
+    font-weight: 700;
+    box-shadow: 0 4px 16px var(--green-glow);
+  }
+
+  .nav-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 2.2;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div class="brand-title">Перекуп <span>PRO</span></div>
+    </div>
+    <div class="status-pill" id="parserBadge">● Парсер активен</div>
+  </div>
+
+  <!-- ВКЛАДКА 1: ЛЕНТА ЛОТОВ -->
+  <div id="tab-feed" class="tab-section active visible">
+    <div id="lotsContainer">
+      <div class="lot-card">
+        <div class="lot-top">
+          <span class="lot-cat">📱 iPhone • Казань</span>
+          <span class="lot-badge">-22% ниже рынка</span>
+        </div>
+        <div class="lot-title">iPhone 15 Pro 128 ГБ Natural Titanium, идеал</div>
+        <div class="price-grid">
+          <div class="price-box">
+            <small>Цена продавца</small>
+            <div class="price-val">42 000 ₽</div>
+          </div>
+          <div class="price-box">
+            <small>Рынок ~54 000 ₽</small>
+            <div class="price-val profit">+12 000 ₽ маржа</div>
+          </div>
+        </div>
+        <a href="https://avito.ru" target="_blank" class="btn-avito">Открыть объявление на Авито →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2: БАЗА РЫНКА -->
+  <div id="tab-market" class="tab-section">
+    <input type="text" class="search-input" id="marketSearch" placeholder="🔍 Поиск модели (например: iPhone 15 Pro)..." oninput="filterMarket()">
+    <div id="marketList">
+      <div class="market-row">
+        <div>
+          <div class="market-name">iphone 15 pro 128</div>
+          <div class="market-sub">Изучено: 24 объявления</div>
+        </div>
+        <div class="market-price">
+          <strong>~54 000 ₽</strong>
+          <span>ловим &lt; 47 500 ₽</span>
+        </div>
+      </div>
+      <div class="market-row">
+        <div>
+          <div class="market-name">iphone 13 128</div>
+          <div class="market-sub">Изучено: 38 объявлений</div>
+        </div>
+        <div class="market-price">
+          <strong>~32 500 ₽</strong>
+          <span>ловим &lt; 28 600 ₽</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
+  <div id="tab-settings" class="tab-section">
+    <div class="lot-card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:12px; color:var(--text-muted);">Ваш статус</div>
+        <div style="font-size:15px; font-weight:700; color:var(--green-bright); margin-top:2px;">👑 Перекуп PRO Активен</div>
+      </div>
+      <button onclick="saveSettings()" style="background:var(--green-primary); color:#031A11; border:none; padding:10px 18px; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer;">Сохранить</button>
+    </div>
+
+    <div class="section-label">📍 Город отслеживания</div>
+    <div class="city-pills" id="cityPills">
+      <div class="city-pill active" data-city="kazan" onclick="selectCity(this)">Казань</div>
+      <div class="city-pill" data-city="moskva" onclick="selectCity(this)">Москва</div>
+      <div class="city-pill" data-city="sankt-peterburg" onclick="selectCity(this)">Санкт-Петербург</div>
+      <div class="city-pill" data-city="novosibirsk" onclick="selectCity(this)">Новосибирск</div>
+      <div class="city-pill" data-city="rossiya" onclick="selectCity(this)">🌍 Вся Россия</div>
+    </div>
+
+    <div class="section-label">📦 Активные категории</div>
+    <div class="toggle-card">
+      <span>📱 iPhone</span>
+      <label class="switch"><input type="checkbox" value="iphone" checked><span class="slider"></span></label>
+    </div>
+    <div class="toggle-card">
+      <span>🤖 Android</span>
+      <label class="switch"><input type="checkbox" value="android" checked><span class="slider"></span></label>
+    </div>
+    <div class="toggle-card">
+      <span>💻 Ноутбуки и ПК</span>
+      <label class="switch"><input type="checkbox" value="laptops" checked><span class="slider"></span></label>
+    </div>
+    <div class="toggle-card">
+      <span>🚗 Автомобили</span>
+      <label class="switch"><input type="checkbox" value="auto" checked><span class="slider"></span></label>
+    </div>
+    <div class="toggle-card">
+      <span>🧥 Куртки и одежда</span>
+      <label class="switch"><input type="checkbox" value="clothes" checked><span class="slider"></span></label>
+    </div>
+    <div class="toggle-card">
+      <span>👟 Обувь</span>
+      <label class="switch"><input type="checkbox" value="shoes" checked><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <!-- НИЖНЯЯ ЗАКРУГЛЁННАЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <div class="bottom-nav-wrap">
+    <nav class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('feed', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Лоты</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('market', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        <span>Рынок</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('settings', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Настройки</span>
+      </button>
+    </nav>
+  </div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#080B09');
+  tg.setBackgroundColor('#080B09');
+
+  function switchTab(tabName, btn) {
+    if (btn.classList.contains('active')) return;
+    if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    document.querySelectorAll('.tab-section').forEach(sec => {
+      sec.classList.remove('visible');
+      setTimeout(() => {
+        if (!sec.classList.contains('visible')) sec.classList.remove('active');
+      }, 280);
+    });
+
+    const target = document.getElementById('tab-' + tabName);
+    setTimeout(() => {
+      target.classList.add('active');
+      requestAnimationFrame(() => target.classList.add('visible'));
+    }, 120);
+  }
+
+  function selectCity(el) {
+    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    document.querySelectorAll('.city-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function filterMarket() {
+    const q = document.getElementById('marketSearch').value.toLowerCase();
+    document.querySelectorAll('.market-row').forEach(row => {
+      const name = row.querySelector('.market-name').innerText.toLowerCase();
+      row.style.display = name.includes(q) ? 'flex' : 'none';
+    });
+  }
+
+  function saveSettings() {
+    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    const city = document.querySelector('.city-pill.active').dataset.city;
+    const cats = Array.from(document.querySelectorAll('.toggle-card input:checked')).map(i => i.value);
+    tg.sendData(JSON.stringify({ action: 'save_settings', city, cats }));
+  }
+</script>
+</body>
+</html>
