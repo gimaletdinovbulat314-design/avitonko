@@ -199,13 +199,13 @@
   function toggleParser() {
     isRunning = !isRunning;
     if (isRunning) {
-      sessionStart = Math.floor(Date.now() / 1000) - 2;
       document.getElementById('lotsList').innerHTML = `
         <div class="card">
           <div class="row-top"><span class="tag">📡 Поиск запущен</span><span class="disc">В работе</span></div>
           <div class="title">Ищем свежие объявления по вашим фильтрам...</div>
         </div>
       `;
+      syncData();
     }
     renderRunState();
     showToast(isRunning ? '🚀 Парсинг запущен!' : '⏸ Парсер на паузе');
