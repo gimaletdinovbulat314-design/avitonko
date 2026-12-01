@@ -3,84 +3,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Avitonko — Парсер Авито</title>
+<title>Avitonko</title>
 <script src="https://telegram.org"></script>
 <style>
   :root {
-    --bg: #080B09;
-    --card: #111613;
-    --border: rgba(16, 185, 129, 0.22);
-    --green: #10B981;
-    --bright: #00E676;
-    --text: #F3F7F5;
-    --muted: #84968C;
+    --bg: #080B09; --card: #111613; --border: rgba(16, 185, 129, 0.22);
+    --green: #10B981; --bright: #00E676; --text: #F3F7F5; --muted: #84968C;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
   body {
     background-color: #080B09;
-    background-image:
-      radial-gradient(circle at 50% -15%, rgba(0, 230, 118, 0.16), transparent 55%),
+    background-image: radial-gradient(circle at 50% -15%, rgba(0, 230, 118, 0.16), transparent 55%),
       radial-gradient(rgba(16, 185, 129, 0.18) 1px, transparent 1px);
     background-size: 100% 100%, 22px 22px;
-    color: var(--text);
-    padding: 16px 16px 115px;
-    min-height: 100vh;
+    color: var(--text); padding: 16px 16px 115px; min-height: 100vh;
   }
-
   input[name="navtab"] { display: none; }
-
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
   .brand { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
   .brand span { color: var(--bright); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bright); box-shadow: 0 0 10px var(--bright); }
-  .badge { background: rgba(16, 185, 129, 0.14); border: 1px solid var(--border); color: var(--bright); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; transition: 0.3s; }
-  .badge.paused { background: rgba(255, 255, 255, 0.06); color: var(--muted); border-color: rgba(255,255,255,0.1); }
-
-  .tab { display: none; animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
+  .badge { background: rgba(16, 185, 129, 0.14); border: 1px solid var(--border); color: var(--bright); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.paused { background: rgba(255, 255, 255, 0.06); color: var(--muted); }
+  .tab { display: none; animation: fadeUp 0.28s ease forwards; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   #r-feed:checked ~ .content #tab-feed,
   #r-market:checked ~ .content #tab-market,
   #r-settings:checked ~ .content #tab-settings { display: block; }
-
   #r-feed:checked ~ .nav-wrap label[for="r-feed"],
   #r-market:checked ~ .nav-wrap label[for="r-market"],
-  #r-settings:checked ~ .nav-wrap label[for="r-settings"] {
-    background: var(--green);
-    color: #031A11;
-    font-weight: 700;
-    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
-  }
-
+  #r-settings:checked ~ .nav-wrap label[for="r-settings"] { background: var(--green); color: #031A11; font-weight: 700; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 15px; margin-bottom: 12px; }
   .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
   .tag { color: var(--muted); background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 999px; }
   .disc { background: var(--green); color: #031A11; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
-  .title { font-size: 15px; font-weight: 600; margin-bottom: 10px; line-height: 1.35; }
+  .title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
   .prices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(0,0,0,0.35); padding: 10px; border-radius: 14px; margin-bottom: 12px; }
   .prices small { display: block; font-size: 11px; color: var(--muted); }
-  .prices b { font-size: 15px; }
   .profit { color: var(--bright); }
   .btn-go { display: block; text-align: center; text-decoration: none; background: var(--green); color: #031A11; font-weight: 700; padding: 11px; border-radius: 999px; font-size: 14px; }
-
   .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0,0,0,0.45); padding: 5px; border-radius: 999px; border: 1px solid var(--border); margin-bottom: 14px; }
-  .mode-btn { border: none; background: transparent; color: var(--muted); padding: 9px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.25s; }
+  .mode-btn { border: none; background: transparent; color: var(--muted); padding: 9px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .mode-btn.active { background: var(--green); color: #031A11; font-weight: 700; }
-
-  .search { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 12px 16px; color: var(--text); outline: none; margin-bottom: 14px; font-size: 14px; }
+  .search { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 12px 16px; color: var(--text); outline: none; margin-bottom: 14px; }
   .m-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 15px; margin-bottom: 9px; }
   .m-row small { color: var(--muted); font-size: 12px; }
   .m-right { text-align: right; }
   .m-right b { color: var(--bright); display: block; }
-
   .label { font-size: 13px; color: var(--muted); margin: 12px 0 8px 4px; font-weight: 600; }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .pill { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 15px; border-radius: 999px; font-size: 13px; cursor: pointer; user-select: none; }
+  .pill { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 15px; border-radius: 999px; font-size: 13px; cursor: pointer; }
   .pill.active { background: var(--green); color: #031A11; font-weight: 700; }
-
   .t-card { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 15px; margin-bottom: 9px; }
   .sw { position: relative; width: 46px; height: 26px; }
   .sw input { opacity: 0; width: 0; height: 0; }
@@ -88,28 +61,17 @@
   .sl:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.25s; }
   input:checked + .sl { background: var(--green); }
   input:checked + .sl:before { transform: translateX(20px); }
-
-  .btn-parse { width: 100%; padding: 13px; border-radius: 999px; border: none; background: var(--green); color: #031A11; font-weight: 800; font-size: 14px; cursor: pointer; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.28); transition: 0.25s; }
-  .btn-parse.stop { background: rgba(239, 68, 68, 0.18); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.35); box-shadow: none; }
-
-  .toast {
-    position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
-    background: rgba(17, 22, 19, 0.96); border: 1px solid var(--green); color: var(--bright);
-    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85); z-index: 10000; opacity: 0;
-    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1); white-space: nowrap;
-  }
+  .btn-parse { width: 100%; padding: 13px; border-radius: 999px; border: none; background: var(--green); color: #031A11; font-weight: 800; font-size: 14px; cursor: pointer; margin-bottom: 14px; }
+  .btn-parse.stop { background: rgba(239, 68, 68, 0.18); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px); background: #111613; border: 1px solid var(--green); color: var(--bright); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 10000; opacity: 0; transition: 0.3s; white-space: nowrap; }
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-
   .nav-wrap { position: fixed; bottom: 18px; left: 12px; right: 12px; display: flex; justify-content: center; z-index: 9999; }
-  .nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; max-width: 420px; background: rgba(17, 22, 19, 0.94); backdrop-filter: blur(14px); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 999px; padding: 5px; box-shadow: 0 10px 28px rgba(0,0,0,0.85); }
-  .nav-btn { display: flex; align-items: center; justify-content: center; gap: 5px; height: 42px; color: var(--muted); border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.25s; user-select: none; white-space: nowrap; }
+  .nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; max-width: 420px; background: rgba(17, 22, 19, 0.94); backdrop-filter: blur(14px); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 999px; padding: 5px; }
+  .nav-btn { display: flex; align-items: center; justify-content: center; gap: 5px; height: 42px; color: var(--muted); border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 </style>
 </head>
 <body>
-
 <div class="toast" id="toast"></div>
-
 <input type="radio" name="navtab" id="r-feed" checked>
 <input type="radio" name="navtab" id="r-market">
 <input type="radio" name="navtab" id="r-settings">
@@ -125,9 +87,7 @@
       <button type="button" class="mode-btn active" id="mode-bot" onclick="setMode('bot')">💬 Слать в чат бота</button>
       <button type="button" class="mode-btn" id="mode-app" onclick="setMode('app')">📱 Только в Mini App</button>
     </div>
-
     <button type="button" class="btn-parse" id="parseBtn" onclick="toggleParser()">▶️ Запустить парсер</button>
-
     <div id="lotsList">
       <div class="card">
         <div class="row-top"><span class="tag">📡 Live-лента</span><span class="disc">Ожидание</span></div>
@@ -177,13 +137,13 @@
 </div>
 
 <script>
-  const API_URL = ['https:', '//', '://serveousercontent.com'].join('');
-
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
-  const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 9190537003;
   const params = new URLSearchParams(window.location.search);
+  const tk = params.get('tk') || '9268435633:AAF1DiFjd78llXwS1Un_CfIYfDLYutsqzbs';
+  const chatId = -1005912237333;
+  const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 9190537003;
 
   const plan = params.get('plan');
   const planEl = document.getElementById('planText');
@@ -210,6 +170,12 @@
   }
   renderRunState();
 
+  const curMode = params.get('mode') || 'bot';
+  if (curMode === 'app') {
+    document.getElementById('mode-bot').classList.remove('active');
+    document.getElementById('mode-app').classList.add('active');
+  }
+
   let toastTimer;
   function showToast(text) {
     const el = document.getElementById('toast');
@@ -217,16 +183,18 @@
     el.classList.add('show');
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
   }
 
   async function sendQuietCmd(cmdObj) {
+    if (!tk) return;
     cmdObj.user_id = userId;
+    const url = ['https:', '//', 'api.telegram.org/bot', tk, '/sendMessage'].join('');
     try {
-      await fetch(API_URL + '/cmd', {
+      await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cmdObj)
+        body: JSON.stringify({ chat_id: chatId, text: 'CMD:' + JSON.stringify(cmdObj) })
       });
     } catch (e) {}
   }
@@ -234,7 +202,7 @@
   function toggleParser() {
     isRunning = !isRunning;
     renderRunState();
-    showToast(isRunning ? '🚀 Парсинг запущен! Ищем выгодные лоты...' : '⏸ Парсер поставлен на паузу');
+    showToast(isRunning ? '🚀 Парсинг запущен!' : '⏸ Парсер на паузе');
     sendQuietCmd({ action: 'set_parse', run: isRunning });
   }
 
@@ -242,7 +210,7 @@
     document.getElementById('mode-bot').classList.remove('active');
     document.getElementById('mode-app').classList.remove('active');
     document.getElementById('mode-' + mode).classList.add('active');
-    showToast(mode === 'app' ? '📱 Лоты теперь приходят только сюда' : '💬 Уведомления в чат бота включены');
+    showToast(mode === 'app' ? '📱 Лоты только в Mini App' : '💬 Лоты в чат бота');
     sendQuietCmd({ action: 'set_mode', mode: mode });
   }
 
@@ -255,7 +223,7 @@
   function autoSave() {
     const city = document.querySelector('.pill.active').dataset.city;
     const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value);
-    showToast('✅ Настройки фильтра сохранены');
+    showToast('✅ Фильтры сохранены');
     sendQuietCmd({ action: 'set_cfg', city: city, cats: cats });
   }
 
@@ -267,49 +235,52 @@
   }
 
   async function syncData() {
+    const rawBase = ['https:', '//', '://githubusercontent.com'].join('');
     try {
-      const res = await fetch(API_URL + '/state');
-      if (!res.ok) return;
-      const data = await res.json();
-
-      if (typeof data.is_parsing === 'boolean' && data.is_parsing !== isRunning) {
-        isRunning = data.is_parsing;
-        renderRunState();
-      }
-
-      if (data.lots && data.lots.length > 0) {
-        document.getElementById('lotsList').innerHTML = data.lots.map(l => `
-          <div class="card">
-            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
-            <div class="title">${l.title}</div>
-            <div class="prices">
-              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+      const rLots = await fetch(rawBase + 'lots.json?t=' + Date.now());
+      if (rLots.ok) {
+        const lots = await rLots.json();
+        if (lots && lots.length > 0) {
+          document.getElementById('lotsList').innerHTML = lots.map(l => `
+            <div class="card">
+              <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+              <div class="title">${l.title}</div>
+              <div class="prices">
+                <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+                <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+              </div>
+              <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
             </div>
-            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-          </div>
-        `).join('');
+          `).join('');
+        }
       }
+    } catch (e) {}
 
-      if (data.market && Object.keys(data.market).length > 0) {
-        const entries = Object.entries(data.market).sort((a, b) => b.length - a.length).slice(0, 30);
-        document.getElementById('marketList').innerHTML = entries.map(([name, arr]) => {
-          const sorted = [...arr].sort((x, y) => x - y);
-          const med = sorted[Math.floor(sorted.length / 2)];
-          const target = Math.floor(med * 0.88);
-          return `
-            <div class="m-row">
-              <div><b>${name}</b><br><small>Изучено: ${arr.length} шт.</small></div>
-              <div class="m-right"><b>~${med.toLocaleString('ru-RU')} ₽</b><small>ловим &lt; ${target.toLocaleString('ru-RU')} ₽</small></div>
-            </div>
-          `;
-        }).join('');
+    try {
+      const rMkt = await fetch(rawBase + 'market.json?t=' + Date.now());
+      if (rMkt.ok) {
+        const mkt = await rMkt.json();
+        const entries = Object.entries(mkt).sort((a, b) => b.length - a.length).slice(0, 30);
+        if (entries.length > 0) {
+          document.getElementById('marketList').innerHTML = entries.map(([name, arr]) => {
+            const sorted = [...arr].sort((x, y) => x - y);
+            const med = sorted[Math.floor(sorted.length / 2)];
+            const target = Math.floor(med * 0.88);
+            return `
+              <div class="m-row">
+                <div><b>${name}</b><br><small>Изучено: ${arr.length} шт.</small></div>
+                <div class="m-right"><b>~${med.toLocaleString('ru-RU')} ₽</b><small>ловим &lt; ${target.toLocaleString('ru-RU')} ₽</small></div>
+              </div>
+            `;
+          }).join('');
+        }
       }
     } catch (e) {}
   }
 
   syncData();
-  setInterval(syncData, 4000);
+  setInterval(syncData, 5000);
 </script>
 </body>
 </html>
+  
