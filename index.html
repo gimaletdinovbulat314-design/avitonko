@@ -200,12 +200,26 @@
     sendQuietCmd({ action: 'set_parse', run: isRunning });
   }
 
+  let currentMode = curMode;
+
   function setMode(mode) {
+    currentMode = mode;
     document.getElementById('mode-bot').classList.remove('active');
     document.getElementById('mode-app').classList.remove('active');
     document.getElementById('mode-' + mode).classList.add('active');
     showToast(mode === 'app' ? '📱 Лоты только в Mini App' : '💬 Лоты в чат бота');
     sendQuietCmd({ action: 'set_mode', mode: mode });
+
+    if (mode === 'bot') {
+      document.getElementById('lotsList').innerHTML = `
+        <div class="card">
+          <div class="row-top"><span class="tag">💬 Режим чата</span><span class="disc">Включено</span></div>
+          <div class="title">Объявления приходят в личку бота. Нажмите «📱 Только в Mini App», чтобы смотреть их здесь</div>
+        </div>
+      `;
+    } else {
+      syncData();
+    }
   }
 
   function pickCity(el) {
