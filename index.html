@@ -142,7 +142,7 @@
   if (tg) { tg.ready(); tg.expand(); }
 
   const params = new URLSearchParams(window.location.search);
-  const tk = params.get('tk') || '9187375214:AAHpKpCRiR5ors2CF5WkeaAFzx9Q4pe6DR4';
+  const tk = 'ВСТАВЬ_СЮДА_ТОКЕН_ВТОРОГО_БОТА_AVITONKO_SYNC_BOT';
   const chatId = -1005912237333;
   const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 9190537003;
 
@@ -152,7 +152,10 @@
   else if (plan === 'paid') planEl.innerText = '💎 Avitonko PRO';
   else planEl.innerText = '🎁 Пробный период';
 
-  let isRunning = params.get('run') === '1';
+  let isRunning = false;
+  let sessionStart = 0;
+  let currentMode = params.get('mode') || 'bot';
+
   const parseBtn = document.getElementById('parseBtn');
   const parseStatus = document.getElementById('parseStatus');
 
@@ -171,8 +174,7 @@
   }
   renderRunState();
 
-  const curMode = params.get('mode') || 'bot';
-  if (curMode === 'app') {
+  if (currentMode === 'app') {
     document.getElementById('mode-bot').classList.remove('active');
     document.getElementById('mode-app').classList.add('active');
   }
@@ -188,7 +190,7 @@
   }
 
   function sendQuietCmd(cmdObj) {
-    if (!tk) return;
+    if (!tk || tk.includes('ВСТАВЬ')) return;
     cmdObj.user_id = userId;
     const msg = encodeURIComponent('CMD:' + JSON.stringify(cmdObj));
     new Image().src = ['https:', '//', 'api.telegram.org/bot', tk, '/sendMessage?chat_id=', chatId, '&text=', msg].join('');
@@ -196,17 +198,62 @@
 
   function toggleParser() {
     isRunning = !isRunning;
+    if (isRunning) {
+      sessionStart = Math.floor(Date.now() / 1000) - 2;
+      document.getElementById('lotsList').innerHTML = `
+        <div class="card">
+          <div class="row-top"><span class="tag">📡 Поиск запущен</span><span class="disc">В работе</span></div>
+          <div class="title">Ищем свежие объявления по вашим фильтрам...</div>
+        </div>
+      `;
+    }
     renderRunState();
     showToast(isRunning ? '🚀 Парсинг запущен!' : '⏸ Парсер на паузе');
     sendQuietCmd({ action: 'set_parse', run: isRunning });
   }
 
-  let currentMode = curMode;
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('mode-bot').classList.remove('active');
+    document.getElementById('mode-app').classList.remove('active');
+    document.getElementById('mode-' + mode).classList.add('active');
+    showToast(mode === 'app' ? '📱 Лоты только в Mini App' : '💬 Лоты в чат бота');
+    sendQuietCmd({ action: 'set_mode', mode: mode });
 
-  let currentMode = curMode;
+    if (mode === 'bot') {
+      document.getElementById('lotsList').innerHTML = `
+        <div class="card">
+          <div class="row-top"><span class="tag">💬 Режим чата</span><span class="disc">Включено</span></div>
+          <div class="title">Объявления приходят в личку бота. Нажмите «📱 Только в Mini App», чтобы смотреть их здесь</div>
+        </div>
+      `;
+    } else {
+      syncData();
+    }
+  }
+
+  function pickCity(el) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    autoSave();
+  }
+
+  function autoSave() {
+    const city = document.querySelector('.pill.active').dataset.city;
+    const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value);
+    showToast('✅ Фильтры сохранены');
+    sendQuietCmd({ action: 'set_cfg', city: city, cats: cats });
+  }
+
+  function filterM() {
+    const val = document.getElementById('q').value.toLowerCase();
+    document.querySelectorAll('.m-row').forEach(r => {
+      r.style.display = r.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
+    });
+  }
 
   async function syncData() {
-    if (currentMode !== 'app' || !tk || !isRunning) return;
+    if (currentMode !== 'app' || !tk || tk.includes('ВСТАВЬ') || !isRunning) return;
     try {
       const res = await fetch(['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50'].join(''));
       const data = await res.json();
@@ -233,57 +280,7 @@
     } catch (e) {}
   }
 
-  function pickCity(el) {
-    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-    el.classList.add('active');
-    autoSave();
-  }
-
-  function autoSave() {
-    const city = document.querySelector('.pill.active').dataset.city;
-    const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value);
-    showToast('✅ Фильтры сохранены');
-    sendQuietCmd({ action: 'set_cfg', city: city, cats: cats });
-  }
-
-  function filterM() {
-    const val = document.getElementById('q').value.toLowerCase();
-    document.querySelectorAll('.m-row').forEach(r => {
-      r.style.display = r.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
-    });
-  }
-  
-  async function syncData() {
-    if (currentMode !== 'app' || !tk) return;
-    if (!tk) return;
-    try {
-      const res = await fetch(['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=30'].join(''));
-      const data = await res.json();
-      if (!data.ok) return;
-      const lots = data.result
-        .map(u => u.channel_post && u.channel_post.text)
-        .filter(t => t && t.startsWith('LOT:'))
-        .map(t => JSON.parse(t.slice(4)))
-        .reverse();
-      if (lots.length > 0) {
-        document.getElementById('lotsList').innerHTML = lots.map(l => `
-          <div class="card">
-            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
-            <div class="title">${l.title}</div>
-            <div class="prices">
-              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
-            </div>
-            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-          </div>
-        `).join('');
-      }
-    } catch (e) {}
-  }
-
-  syncData();
   setInterval(syncData, 4000);
 </script>
 </body>
 </html>
-  
