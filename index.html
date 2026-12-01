@@ -63,6 +63,7 @@
   .prices small { display: block; font-size: 11px; color: var(--muted); }
   .prices b { font-size: 15px; }
   .profit { color: var(--bright); }
+  .btn-go { display: block; text-align: center; text-decoration: none; background: var(--green); color: #031A11; font-weight: 700; padding: 11px; border-radius: 999px; font-size: 14px; }
 
   .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0,0,0,0.45); padding: 5px; border-radius: 999px; border: 1px solid var(--border); margin-bottom: 14px; }
   .mode-btn { border: none; background: transparent; color: var(--muted); padding: 9px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.25s; }
@@ -107,6 +108,7 @@
 </div>
 
 <div class="content">
+  <!-- ВКЛАДКА 1: ЛОТЫ -->
   <div id="tab-feed" class="tab">
     <div class="mode-switch">
       <button type="button" class="mode-btn active" id="mode-bot" onclick="setMode('bot')">💬 Слать в чат бота</button>
@@ -117,34 +119,23 @@
 
     <div id="lotsList">
       <div class="card">
-        <div class="row-top"><span class="tag">📱 iPhone • Свежие лоты</span><span class="disc">-18% от рынка</span></div>
-        <div class="title">Выгодные объявления приходят мгновенно после публикации на Авито</div>
-        <div class="prices">
-          <div><small>Алгоритм</small><b>Медиана рынка</b></div>
-          <div><small>Порог выгоды</small><b class="profit">От 12% скидки</b></div>
-        </div>
+        <div class="row-top"><span class="tag">📡 Live-лента</span><span class="disc">Ожидание</span></div>
+        <div class="title">Запустите парсер — свежие выгодные объявления с Авито будут появляться прямо здесь каждые 5 секунд</div>
       </div>
     </div>
   </div>
 
+  <!-- ВКЛАДКА 2: РЫНОК -->
   <div id="tab-market" class="tab">
     <input type="text" class="search" id="q" placeholder="🔍 Поиск модели..." oninput="filterM()">
     <div id="marketList">
       <div class="m-row">
-        <div><b>iphone 15 pro 128</b><br><small>База цен Авито</small></div>
-        <div class="m-right"><b>~52 000 ₽</b><small>ловим &lt; 45 700 ₽</small></div>
-      </div>
-      <div class="m-row">
-        <div><b>iphone 14 pro 128</b><br><small>База цен Авито</small></div>
-        <div class="m-right"><b>~43 000 ₽</b><small>ловим &lt; 37 800 ₽</small></div>
-      </div>
-      <div class="m-row">
-        <div><b>iphone 13 128</b><br><small>База цен Авито</small></div>
-        <div class="m-right"><b>~31 000 ₽</b><small>ловим &lt; 27 200 ₽</small></div>
+        <div><b>Загрузка базы рынка...</b><br><small>Синхронизация с парсером</small></div>
       </div>
     </div>
   </div>
 
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
   <div id="tab-settings" class="tab">
     <div class="card">
       <small style="color:var(--muted)">Ваш тариф</small><br>
@@ -208,15 +199,12 @@
     const link = ['https:', '//', 't.me', '/', 'avitonkobot?start=', payload].join('');
     if (tg && tg.openTelegramLink) {
       tg.openTelegramLink(link);
-      tg.close();
     } else {
       window.location.href = link;
     }
   }
 
-  function toggleParser() {
-    sendBotCmd('toggleparse');
-  }
+  function toggleParser() { sendBotCmd('toggleparse'); }
 
   function setMode(mode) {
     document.getElementById('mode-bot').classList.remove('active');
@@ -243,6 +231,53 @@
       r.style.display = r.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
     });
   }
+
+  async function syncData() {
+    const rawBase = ['https:', '//', '://githubusercontent.com'].join('');
+    try {
+      const rLots = await fetch(rawBase + 'lots.json?t=' + Date.now());
+      if (rLots.ok) {
+        const lots = await rLots.json();
+        if (lots && lots.length > 0) {
+          document.getElementById('lotsList').innerHTML = lots.map(l => `
+            <div class="card">
+              <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+              <div class="title">${l.title}</div>
+              <div class="prices">
+                <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+                <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+              </div>
+              <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
+            </div>
+          `).join('');
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const rMkt = await fetch(rawBase + 'market.json?t=' + Date.now());
+      if (rMkt.ok) {
+        const mkt = await rMkt.json();
+        const entries = Object.entries(mkt).sort((a, b) => b.length - a.length).slice(0, 30);
+        if (entries.length > 0) {
+          document.getElementById('marketList').innerHTML = entries.map(([name, arr]) => {
+            const sorted = [...arr].sort((x, y) => x - y);
+            const med = sorted[Math.floor(sorted.length / 2)];
+            const target = Math.floor(med * 0.88);
+            return `
+              <div class="m-row">
+                <div><b>${name}</b><br><small>Изучено: ${arr.length} шт.</small></div>
+                <div class="m-right"><b>~${med.toLocaleString('ru-RU')} ₽</b><small>ловим &lt; ${target.toLocaleString('ru-RU')} ₽</small></div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    } catch (e) {}
+  }
+
+  syncData();
+  setInterval(syncData, 5000);
 </script>
 </body>
 </html>
