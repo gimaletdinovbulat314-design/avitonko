@@ -65,7 +65,6 @@
   .profit { color: var(--bright); }
   .btn-go { display: block; text-align: center; text-decoration: none; background: var(--green); color: #031A11; font-weight: 700; padding: 11px; border-radius: 999px; font-size: 14px; }
 
-  /* Переключатель режима доставки (В бот / В Mini App) */
   .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0,0,0,0.45); padding: 5px; border-radius: 999px; border: 1px solid var(--border); margin-bottom: 14px; }
   .mode-btn { border: none; background: transparent; color: var(--muted); padding: 9px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.25s; }
   .mode-btn.active { background: var(--green); color: #031A11; font-weight: 700; }
@@ -89,10 +88,9 @@
   input:checked + .sl { background: var(--green); }
   input:checked + .sl:before { transform: translateX(20px); }
 
-  .btn-save { background: var(--green); color: #031A11; border: none; padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; }
-  .btn-parse { width: 100%; padding: 12px; border-radius: 999px; border: 1px solid var(--border); background: rgba(16, 185, 129, 0.15); color: var(--bright); font-weight: 700; font-size: 13px; cursor: pointer; margin-bottom: 14px; }
+  .btn-parse { width: 100%; padding: 13px; border-radius: 999px; border: none; background: var(--green); color: #031A11; font-weight: 800; font-size: 14px; cursor: pointer; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.28); }
+  .btn-parse.stop { background: rgba(239, 68, 68, 0.18); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.35); box-shadow: none; }
 
-  /* Идеально выровненная нижняя капсула */
   .nav-wrap { position: fixed; bottom: 18px; left: 12px; right: 12px; display: flex; justify-content: center; z-index: 9999; }
   .nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; max-width: 420px; background: rgba(17, 22, 19, 0.94); backdrop-filter: blur(14px); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 999px; padding: 5px; box-shadow: 0 10px 28px rgba(0,0,0,0.85); }
   .nav-btn { display: flex; align-items: center; justify-content: center; gap: 5px; height: 42px; color: var(--muted); border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.25s; user-select: none; white-space: nowrap; }
@@ -117,12 +115,16 @@
       <button type="button" class="mode-btn" id="mode-app" onclick="setMode('app')">📱 Только в Mini App</button>
     </div>
 
-    <button type="button" class="btn-parse" onclick="toggleParser()">▶️ Запустить / Остановить парсер</button>
+    <button type="button" class="btn-parse" id="parseBtn" onclick="toggleParser()">▶️ Запустить парсер</button>
 
     <div id="lotsList">
       <div class="card">
-        <div class="row-top"><span class="tag">📡 Ожидание лотов</span><span class="disc">Live</span></div>
-        <div class="title">Запустите парсер — выгодные объявления будут появляться здесь и/или в чате бота в зависимости от выбранного режима выше</div>
+        <div class="row-top"><span class="tag">📱 iPhone • Свежие лоты</span><span class="disc">-18% от рынка</span></div>
+        <div class="title">Выгодные объявления приходят мгновенно после публикации на Авито</div>
+        <div class="prices">
+          <div><small>Алгоритм</small><b>Медиана рынка</b></div>
+          <div><small>Порог выгоды</small><b class="profit">От 12% скидки</b></div>
+        </div>
       </div>
     </div>
   </div>
@@ -136,23 +138,24 @@
         <div class="m-right"><b>~52 000 ₽</b><small>ловим &lt; 45 700 ₽</small></div>
       </div>
       <div class="m-row">
+        <div><b>iphone 14 pro 128</b><br><small>База цен Авито</small></div>
+        <div class="m-right"><b>~43 000 ₽</b><small>ловим &lt; 37 800 ₽</small></div>
+      </div>
+      <div class="m-row">
         <div><b>iphone 13 128</b><br><small>База цен Авито</small></div>
         <div class="m-right"><b>~31 000 ₽</b><small>ловим &lt; 27 200 ₽</small></div>
       </div>
     </div>
   </div>
 
-  <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ (БЕЗ КНОПКИ СОХРАНИТЬ) -->
   <div id="tab-settings" class="tab">
-    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <small style="color:var(--muted)">Ваш тариф</small><br>
-        <b id="planText" style="color:var(--bright)">🎁 Пробный период</b>
-      </div>
-      <button type="button" class="btn-save" onclick="saveSet()">Сохранить</button>
+    <div class="card">
+      <small style="color:var(--muted)">Ваш тариф</small><br>
+      <b id="planText" style="color:var(--bright); font-size:16px;">🎁 Пробный период</b>
     </div>
 
-    <div class="label">📍 Город</div>
+    <div class="label">📍 Город (сохраняется автоматически)</div>
     <div class="pills" id="cityPills">
       <div class="pill active" data-city="kazan" onclick="pickCity(this)">Казань</div>
       <div class="pill" data-city="moskva" onclick="pickCity(this)">Москва</div>
@@ -161,13 +164,13 @@
       <div class="pill" data-city="rossiya" onclick="pickCity(this)">Вся РФ</div>
     </div>
 
-    <div class="label">📦 Категории</div>
-    <div class="t-card"><span>📱 iPhone</span><label class="sw"><input type="checkbox" value="iphone" checked><span class="sl"></span></label></div>
-    <div class="t-card"><span>🤖 Android</span><label class="sw"><input type="checkbox" value="android" checked><span class="sl"></span></label></div>
-    <div class="t-card"><span>💻 Ноутбуки</span><label class="sw"><input type="checkbox" value="laptops" checked><span class="sl"></span></label></div>
-    <div class="t-card"><span>🚗 Автомобили</span><label class="sw"><input type="checkbox" value="auto" checked><span class="sl"></span></label></div>
-    <div class="t-card"><span>🧥 Одежда</span><label class="sw"><input type="checkbox" value="clothes" checked><span class="sl"></span></label></div>
-    <div class="t-card"><span>👟 Обувь</span><label class="sw"><input type="checkbox" value="shoes" checked><span class="sl"></span></label></div>
+    <div class="label">📦 Категории (сохраняются автоматически)</div>
+    <div class="t-card"><span>📱 iPhone</span><label class="sw"><input type="checkbox" value="iphone" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="t-card"><span>🤖 Android</span><label class="sw"><input type="checkbox" value="android" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="t-card"><span>💻 Ноутбуки</span><label class="sw"><input type="checkbox" value="laptops" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="t-card"><span>🚗 Автомобили</span><label class="sw"><input type="checkbox" value="auto" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="t-card"><span>🧥 Одежда</span><label class="sw"><input type="checkbox" value="clothes" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="t-card"><span>👟 Обувь</span><label class="sw"><input type="checkbox" value="shoes" checked onchange="autoSave()"><span class="sl"></span></label></div>
   </div>
 </div>
 
@@ -180,6 +183,7 @@
 </div>
 
 <script>
+  const BOT_USERNAME = "ghgfdhghfghfghbot";
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
@@ -187,11 +191,17 @@
   const plan = params.get('plan');
   const planEl = document.getElementById('planText');
   if (plan === 'owner') planEl.innerText = '👑 Создатель бота';
-  else if (plan === 'paid') planEl.innerText = 'Avitonko PRO';
+  else if (plan === 'paid') planEl.innerText = '💎 Avitonko PRO';
   else planEl.innerText = '🎁 Пробный период';
 
-  const botUsername = params.get('bot') || '';
-  const apiBase = params.get('api') || '';
+  const isRunning = params.get('run') === '1';
+  const parseBtn = document.getElementById('parseBtn');
+  const parseStatus = document.getElementById('parseStatus');
+  if (isRunning) {
+    parseBtn.innerText = '⏹ Остановить парсер';
+    parseBtn.classList.add('stop');
+    parseStatus.innerText = '● Парсер запущен';
+  }
 
   const curMode = params.get('mode') || 'bot';
   if (curMode === 'app') {
@@ -199,19 +209,37 @@
     document.getElementById('mode-app').classList.add('active');
   }
 
+  function sendBotCmd(payload) {
+    const link = `https://t.me{BOT_USERNAME}?start=${payload}`;
+    if (tg && tg.openTelegramLink) {
+      tg.openTelegramLink(link);
+      tg.close();
+    } else {
+      window.location.href = link;
+    }
+  }
+
+  function toggleParser() {
+    sendBotCmd('toggleparse');
+  }
+
   function setMode(mode) {
     document.getElementById('mode-bot').classList.remove('active');
     document.getElementById('mode-app').classList.remove('active');
     document.getElementById('mode-' + mode).classList.add('active');
-    if (botUsername && tg) {
-      tg.openTelegramLink(`https://t.me{botUsername}?start=mode_${mode}`);
-      tg.close();
-    }
+    sendBotCmd('mode_' + mode);
   }
 
   function pickCity(el) {
     document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
     el.classList.add('active');
+    autoSave();
+  }
+
+  function autoSave() {
+    const city = document.querySelector('.pill.active').dataset.city;
+    const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value).join('-');
+    sendBotCmd(`cfg_${city}_${cats || 'none'}`);
   }
 
   function filterM() {
@@ -219,48 +247,6 @@
     document.querySelectorAll('.m-row').forEach(r => {
       r.style.display = r.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
     });
-  }
-
-  function saveSet() {
-    const city = document.querySelector('.pill.active').dataset.city;
-    const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value).join('-');
-    if (botUsername && tg) {
-      tg.openTelegramLink(`https://t.me{botUsername}?start=cfg_${city}_${cats || 'none'}`);
-      tg.close();
-    }
-  }
-
-  function toggleParser() {
-    if (botUsername && tg) {
-      tg.openTelegramLink(`https://t.me{botUsername}?start=toggleparse`);
-      tg.close();
-    }
-  }
-
-  // Автообновление лотов и рынка, если подключен API
-  async function loadLive() {
-    if (!apiBase) return;
-    try {
-      const res = await fetch(apiBase + '/data');
-      const data = await res.json();
-      if (data.lots && data.lots.length > 0) {
-        document.getElementById('lotsList').innerHTML = data.lots.map(l => `
-          <div class="card">
-            <div class="row-top"><span class="tag">${l.cat} • ${l.city}</span><span class="disc">-${l.disc}% от рынка</span></div>
-            <div class="title">${l.title}</div>
-            <div class="prices">
-              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
-            </div>
-            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-          </div>
-        `).join('');
-      }
-    } catch (e) {}
-  }
-  if (apiBase) {
-    loadLive();
-    setInterval(loadLive, 5000);
   }
 </script>
 </body>
