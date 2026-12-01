@@ -241,8 +241,9 @@
       r.style.display = r.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
     });
   }
-
+  
   async function syncData() {
+    if (currentMode !== 'app' || !tk) return;
     if (!tk) return;
     try {
       const res = await fetch(['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=30'].join(''));
