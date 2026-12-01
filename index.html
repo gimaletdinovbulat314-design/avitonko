@@ -184,6 +184,16 @@
 
 <script>
   const BOT_USERNAME = "avitonkobot";
+
+  function sendBotCmd(payload) {
+    const link = "https://t.me" + payload;
+    if (tg && tg.openTelegramLink) {
+      tg.openTelegramLink(link);
+      tg.close();
+    } else {
+      window.location.href = link;
+    }
+  }
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
