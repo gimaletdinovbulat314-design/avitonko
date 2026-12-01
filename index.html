@@ -229,26 +229,31 @@
   }
 
   async function syncData() {
-    const rawBase = ['https:', '//', '://githubusercontent.com'].join('');
-    try {
-      const rLots = await fetch(rawBase + 'lots.json?t=' + Date.now());
-      if (rLots.ok) {
-        const lots = await rLots.json();
-        if (lots && lots.length > 0) {
-          document.getElementById('lotsList').innerHTML = lots.map(l => `
-            <div class="card">
-              <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
-              <div class="title">${l.title}</div>
-              <div class="prices">
-                <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-                <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
-              </div>
-              <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-            </div>
-          `).join('');
-        }
-      }
-    } catch (e) {}
+  if (!tk) return;
+  try {
+    const res = await fetch(['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=30'].join(''));
+    const data = await res.json();
+    if (!data.ok) return;
+    const lots = data.result
+      .map(u => u.channel_post && u.channel_post.text)
+      .filter(t => t && t.startsWith('LOT:'))
+      .map(t => JSON.parse(t.slice(4)))
+      .reverse();
+    if (lots.length > 0) {
+      document.getElementById('lotsList').innerHTML = lots.map(l => `
+        <div class="card">
+          <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+          <div class="title">${l.title}</div>
+          <div class="prices">
+            <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+            <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+          </div>
+          <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
+        </div>
+      `).join('');
+    }
+  } catch (e) {}
+}
 
     try {
       const rMkt = await fetch(rawBase + 'market.json?t=' + Date.now());
