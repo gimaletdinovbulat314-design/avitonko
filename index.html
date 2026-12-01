@@ -255,7 +255,7 @@
   async function syncData() {
     if (currentMode !== 'app' || !tk || tk.includes('ВСТАВЬ')) return;
     try {
-      const res = await fetch(['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50'].join(''));
+      const res = await fetch(['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50&allowed_updates=["channel_post"]'].join(''));
       const data = await res.json();
       if (!data.ok) return;
       const lots = data.result
