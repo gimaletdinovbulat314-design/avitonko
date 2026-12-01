@@ -255,13 +255,14 @@
   async function syncData() {
     if (currentMode !== 'app' || !tk || tk.includes('ВСТАВЬ')) return;
     try {
-      const url = ['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50&allowed_updates=["channel_post"]'].join('');
+      const url = ['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50'].join('');
       const res = await fetch(url);
       const data = await res.json();
       if (!data.ok) return;
       const lots = data.result
-        .filter(u => u.channel_post && u.channel_post.text && u.channel_post.text.startsWith('LOT:'))
-        .map(u => JSON.parse(u.channel_post.text.slice(4)))
+        .map(u => (u.channel_post || u.message || {}).text || '')
+        .filter(t => t.startsWith('LOT:'))
+        .map(t => JSON.parse(t.slice(4)))
         .filter(l => String(l.uid) === String(userId))
         .reverse();
       if (lots.length > 0) {
