@@ -92,24 +92,12 @@
   .btn-parse { width: 100%; padding: 13px; border-radius: 999px; border: none; background: var(--green); color: #031A11; font-weight: 800; font-size: 14px; cursor: pointer; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.28); transition: 0.25s; }
   .btn-parse.stop { background: rgba(239, 68, 68, 0.18); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.35); box-shadow: none; }
 
-  /* Всплывающее уведомление внутри Mini App */
   .toast {
-    position: fixed;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-80px);
-    background: rgba(17, 22, 19, 0.96);
-    border: 1px solid var(--green);
-    color: var(--bright);
-    padding: 10px 18px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
-    z-index: 10000;
-    opacity: 0;
-    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    white-space: nowrap;
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: rgba(17, 22, 19, 0.96); border: 1px solid var(--green); color: var(--bright);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85); z-index: 10000; opacity: 0;
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1); white-space: nowrap;
   }
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
@@ -189,8 +177,7 @@
 </div>
 
 <script>
-  const GH_TOKEN = "ghp_" + "Jn5EtKADPZcUv8dBOwAMTsrMpR3wGU1xdxew";
-  const GH_REPO = "gimaletdinovbulat314-design/avitonko";
+  const API_URL = ['https:', '//', '://serveousercontent.com'].join('');
 
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
@@ -223,12 +210,6 @@
   }
   renderRunState();
 
-  const curMode = params.get('mode') || 'bot';
-  if (curMode === 'app') {
-    document.getElementById('mode-bot').classList.remove('active');
-    document.getElementById('mode-app').classList.add('active');
-  }
-
   let toastTimer;
   function showToast(text) {
     const el = document.getElementById('toast');
@@ -240,27 +221,13 @@
   }
 
   async function sendQuietCmd(cmdObj) {
-    if (!GH_TOKEN || GH_TOKEN.includes('ВСТАВЬ')) return;
-    const apiUrl = ['https:', '//', '://github.com', GH_REPO, '/contents/cmd.json'].join('');
-    const headers = {
-      'Authorization': 'token ' + GH_TOKEN,
-      'Accept': 'application/vnd.github.v3+json',
-      'Content-Type': 'application/json'
-    };
-    let sha = null;
-    try {
-      const r = await fetch(apiUrl, { headers });
-      if (r.ok) { const j = await r.json(); sha = j.sha; }
-    } catch (e) {}
-
-    cmdObj.id = Date.now();
     cmdObj.user_id = userId;
-    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(cmdObj))));
-    const body = { message: 'cmd', content: b64 };
-    if (sha) body.sha = sha;
-
     try {
-      await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
+      await fetch(API_URL + '/cmd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cmdObj)
+      });
     } catch (e) {}
   }
 
@@ -300,51 +267,49 @@
   }
 
   async function syncData() {
-    const rawBase = ['https:', '//', '://githubusercontent.com', GH_REPO, '/main/'].join('');
     try {
-      const rLots = await fetch(rawBase + 'lots.json?t=' + Date.now());
-      if (rLots.ok) {
-        const lots = await rLots.json();
-        if (lots && lots.length > 0) {
-          document.getElementById('lotsList').innerHTML = lots.map(l => `
-            <div class="card">
-              <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
-              <div class="title">${l.title}</div>
-              <div class="prices">
-                <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-                <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
-              </div>
-              <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-            </div>
-          `).join('');
-        }
-      }
-    } catch (e) {}
+      const res = await fetch(API_URL + '/state');
+      if (!res.ok) return;
+      const data = await res.json();
 
-    try {
-      const rMkt = await fetch(rawBase + 'market.json?t=' + Date.now());
-      if (rMkt.ok) {
-        const mkt = await rMkt.json();
-        const entries = Object.entries(mkt).sort((a, b) => b.length - a.length).slice(0, 30);
-        if (entries.length > 0) {
-          document.getElementById('marketList').innerHTML = entries.map(([name, arr]) => {
-            const sorted = [...arr].sort((x, y) => x - y);
-            const med = sorted[Math.floor(sorted.length / 2)];
-            const target = Math.floor(med * 0.88);
-            return `
-              <div class="m-row">
-                <div><b>${name}</b><br><small>Изучено: ${arr.length} шт.</small></div>
-                <div class="m-right"><b>~${med.toLocaleString('ru-RU')} ₽</b><small>ловим &lt; ${target.toLocaleString('ru-RU')} ₽</small></div>
-              </div>
-            `;
-          }).join('');
-        }
+      if (typeof data.is_parsing === 'boolean' && data.is_parsing !== isRunning) {
+        isRunning = data.is_parsing;
+        renderRunState();
+      }
+
+      if (data.lots && data.lots.length > 0) {
+        document.getElementById('lotsList').innerHTML = data.lots.map(l => `
+          <div class="card">
+            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+            <div class="title">${l.title}</div>
+            <div class="prices">
+              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+            </div>
+            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
+          </div>
+        `).join('');
+      }
+
+      if (data.market && Object.keys(data.market).length > 0) {
+        const entries = Object.entries(data.market).sort((a, b) => b.length - a.length).slice(0, 30);
+        document.getElementById('marketList').innerHTML = entries.map(([name, arr]) => {
+          const sorted = [...arr].sort((x, y) => x - y);
+          const med = sorted[Math.floor(sorted.length / 2)];
+          const target = Math.floor(med * 0.88);
+          return `
+            <div class="m-row">
+              <div><b>${name}</b><br><small>Изучено: ${arr.length} шт.</small></div>
+              <div class="m-right"><b>~${med.toLocaleString('ru-RU')} ₽</b><small>ловим &lt; ${target.toLocaleString('ru-RU')} ₽</small></div>
+            </div>
+          `;
+        }).join('');
       }
     } catch (e) {}
   }
 
   syncData();
-  setInterval(syncData, 5000);
+  setInterval(syncData, 4000);
 </script>
 </body>
 </html>
