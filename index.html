@@ -252,34 +252,41 @@
     });
   }
 
-  async function syncData() {
-    if (currentMode !== 'app' || !tk || tk.includes('ВСТАВЬ')) return;
+    async function syncData() {
+    if (currentMode !== 'app') return;
+    const box = document.getElementById('lotsList');
     try {
       const url = ['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50'].join('');
       const res = await fetch(url);
       const data = await res.json();
-      if (!data.ok) return;
+      if (!data.ok) {
+        box.innerHTML = `<div class="card"><div class="title">Ошибка токена: ${data.description}</div></div>`;
+        return;
+      }
       const lots = data.result
         .map(u => (u.channel_post || u.message || {}).text || '')
         .filter(t => t.startsWith('LOT:'))
         .map(t => JSON.parse(t.slice(4)))
-        .filter(l => String(l.uid) === String(userId))
         .reverse();
-      if (lots.length > 0) {
-        document.getElementById('lotsList').innerHTML = lots.map(l => `
-          <div class="card">
-            ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
-            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
-            <div class="title">${l.title}</div>
-            <div class="prices">
-              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
-            </div>
-            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-          </div>
-        `).join('');
+      if (lots.length === 0) {
+        box.innerHTML = `<div class="card"><div class="title">Подключено (обновлений: ${data.result.length}), ждем новый лот...</div></div>`;
+        return;
       }
-    } catch (e) {}
+      box.innerHTML = lots.map(l => `
+        <div class="card">
+          ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
+          <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+          <div class="title">${l.title}</div>
+          <div class="prices">
+            <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+            <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+          </div>
+          <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
+        </div>
+      `).join('');
+    } catch (e) {
+      box.innerHTML = `<div class="card"><div class="title">Ошибка: ${e.message}</div></div>`;
+    }
   }
 
   setInterval(syncData, 4000);
