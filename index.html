@@ -205,24 +205,32 @@
 
   let currentMode = curMode;
 
-  function setMode(mode) {
-    currentMode = mode;
-    document.getElementById('mode-bot').classList.remove('active');
-    document.getElementById('mode-app').classList.remove('active');
-    document.getElementById('mode-' + mode).classList.add('active');
-    showToast(mode === 'app' ? '📱 Лоты только в Mini App' : '💬 Лоты в чат бота');
-    sendQuietCmd({ action: 'set_mode', mode: mode });
-
-    if (mode === 'bot') {
-      document.getElementById('lotsList').innerHTML = `
-        <div class="card">
-          <div class="row-top"><span class="tag">💬 Режим чата</span><span class="disc">Включено</span></div>
-          <div class="title">Объявления приходят в личку бота. Нажмите «📱 Только в Mini App», чтобы смотреть их здесь</div>
-        </div>
-      `;
-    } else {
-      syncData();
-    }
+  async function syncData() {
+    if (currentMode !== 'app' || !tk || !isRunning) return;
+    try {
+      const res = await fetch(['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50'].join(''));
+      const data = await res.json();
+      if (!data.ok) return;
+      const lots = data.result
+        .filter(u => u.channel_post && u.channel_post.text && u.channel_post.text.startsWith('LOT:') && u.channel_post.date >= sessionStart)
+        .map(u => JSON.parse(u.channel_post.text.slice(4)))
+        .filter(l => l.uid === userId)
+        .reverse();
+      if (lots.length > 0) {
+        document.getElementById('lotsList').innerHTML = lots.map(l => `
+          <div class="card">
+            ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
+            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+            <div class="title">${l.title}</div>
+            <div class="prices">
+              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+            </div>
+            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
+          </div>
+        `).join('');
+      }
+    } catch (e) {}
   }
 
   function pickCity(el) {
