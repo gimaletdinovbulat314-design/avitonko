@@ -505,31 +505,32 @@
   <!-- НИЖНЯЯ ЗАКРУГЛЁННАЯ ПАНЕЛЬ НАВИГАЦИИ -->
   <div class="bottom-nav-wrap">
     <nav class="bottom-nav">
-      <button class="nav-btn active" onclick="switchTab('feed', this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        <span>Лоты</span>
+      <button type="button" class="nav-btn active" onclick="switchTab('feed', this)">
+        <span>⚡ Лоты</span>
       </button>
-      <button class="nav-btn" onclick="switchTab('market', this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-        <span>Рынок</span>
+      <button type="button" class="nav-btn" onclick="switchTab('market', this)">
+        <span>📊 Рынок</span>
       </button>
-      <button class="nav-btn" onclick="switchTab('settings', this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Настройки</span>
+      <button type="button" class="nav-btn" onclick="switchTab('settings', this)">
+        <span>⚙️ Настройки</span>
       </button>
     </nav>
   </div>
 
 <script>
-  const tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
-  tg.setHeaderColor('#080B09');
-  tg.setBackgroundColor('#080B09');
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try {
+      tg.setHeaderColor('#080B09');
+      tg.setBackgroundColor('#080B09');
+    } catch (e) {}
+  }
 
   function switchTab(tabName, btn) {
     if (btn.classList.contains('active')) return;
-    if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
 
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
@@ -538,18 +539,18 @@
       sec.classList.remove('visible');
       setTimeout(() => {
         if (!sec.classList.contains('visible')) sec.classList.remove('active');
-      }, 280);
+      }, 250);
     });
 
     const target = document.getElementById('tab-' + tabName);
     setTimeout(() => {
       target.classList.add('active');
       requestAnimationFrame(() => target.classList.add('visible'));
-    }, 120);
+    }, 100);
   }
 
   function selectCity(el) {
-    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
     document.querySelectorAll('.city-pill').forEach(p => p.classList.remove('active'));
     el.classList.add('active');
   }
@@ -563,10 +564,14 @@
   }
 
   function saveSettings() {
-    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     const city = document.querySelector('.city-pill.active').dataset.city;
     const cats = Array.from(document.querySelectorAll('.toggle-card input:checked')).map(i => i.value);
-    tg.sendData(JSON.stringify({ action: 'save_settings', city, cats }));
+    if (tg) {
+      tg.sendData(JSON.stringify({ action: 'save_settings', city, cats }));
+    } else {
+      alert('Настройки сохранены: ' + city);
+    }
   }
 </script>
 </body>
