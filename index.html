@@ -186,17 +186,11 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
   }
 
-  async function sendQuietCmd(cmdObj) {
+  function sendQuietCmd(cmdObj) {
     if (!tk) return;
     cmdObj.user_id = userId;
-    const url = ['https:', '//', 'api.telegram.org/bot', tk, '/sendMessage'].join('');
-    try {
-      await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text: 'CMD:' + JSON.stringify(cmdObj) })
-      });
-    } catch (e) {}
+    const msg = encodeURIComponent('CMD:' + JSON.stringify(cmdObj));
+    new Image().src = ['https:', '//', 'api.telegram.org/bot', tk, '/sendMessage?chat_id=', chatId, '&text=', msg].join('');
   }
 
   function toggleParser() {
