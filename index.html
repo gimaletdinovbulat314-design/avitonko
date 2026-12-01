@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Перекуп PRO</title>
+<title>Перекуп PRO — Парсер Авито</title>
 <script src="https://telegram.org"></script>
 <style>
   :root {
@@ -15,8 +15,11 @@
     --text: #F3F7F5;
     --muted: #84968C;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text); padding: 16px 16px 115px; min-height: 100vh; }
+
+  /* Скрытые радио-переключатели вкладок (работают без сбоев JS) */
+  input[name="navtab"] { display: none; }
 
   .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
   .brand { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
@@ -24,9 +27,25 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bright); box-shadow: 0 0 10px var(--bright); }
   .badge { background: rgba(16, 185, 129, 0.14); border: 1px solid var(--border); color: var(--bright); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 
-  .tab { display: none; opacity: 0; transform: translateY(14px); transition: opacity 0.3s ease, transform 0.3s ease; }
-  .tab.active { display: block; }
-  .tab.show { opacity: 1; transform: translateY(0); }
+  /* Мягкий переход между вкладками */
+  .tab { display: none; animation: fadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #r-feed:checked ~ .content #tab-feed,
+  #r-market:checked ~ .content #tab-market,
+  #r-settings:checked ~ .content #tab-settings { display: block; }
+
+  #r-feed:checked ~ .nav-wrap label[for="r-feed"],
+  #r-market:checked ~ .nav-wrap label[for="r-market"],
+  #r-settings:checked ~ .nav-wrap label[for="r-settings"] {
+    background: var(--green);
+    color: #031A11;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  }
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 15px; margin-bottom: 12px; }
   .row-top { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; }
@@ -39,7 +58,7 @@
   .profit { color: var(--bright); }
   .btn-go { display: block; text-align: center; text-decoration: none; background: var(--green); color: #031A11; font-weight: 700; padding: 11px; border-radius: 999px; font-size: 14px; }
 
-  .search { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 12px 16px; color: var(--text); outline: none; margin-bottom: 14px; }
+  .search { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 12px 16px; color: var(--text); outline: none; margin-bottom: 14px; font-size: 14px; }
   .m-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 15px; margin-bottom: 9px; }
   .m-row small { color: var(--muted); font-size: 12px; }
   .m-right { text-align: right; }
@@ -47,7 +66,7 @@
 
   .label { font-size: 13px; color: var(--muted); margin: 12px 0 8px 4px; font-weight: 600; }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .pill { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 15px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+  .pill { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 15px; border-radius: 999px; font-size: 13px; cursor: pointer; user-select: none; transition: 0.2s; }
   .pill.active { background: var(--green); color: #031A11; font-weight: 700; }
 
   .t-card { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 15px; margin-bottom: 9px; }
@@ -58,85 +77,111 @@
   input:checked + .sl { background: var(--green); }
   input:checked + .sl:before { transform: translateX(20px); }
 
-  .nav-wrap { position: fixed; bottom: 20px; left: 14px; right: 14px; display: flex; justify-content: center; z-index: 9999; }
+  .btn-save { background: var(--green); color: #031A11; border: none; padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn-parse { width: 100%; margin-top: 8px; padding: 13px; border-radius: 999px; border: 1px solid var(--border); background: rgba(16, 185, 129, 0.15); color: var(--bright); font-weight: 700; font-size: 14px; cursor: pointer; }
+
+  /* Нижняя закруглённая капсула */
+  .nav-wrap { position: fixed; bottom: 18px; left: 14px; right: 14px; display: flex; justify-content: center; z-index: 9999; }
   .nav { display: flex; gap: 6px; width: 100%; max-width: 420px; background: rgba(17, 22, 19, 0.94); backdrop-filter: blur(14px); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 999px; padding: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.85); }
-  .nav-btn { flex: 1; border: none; background: transparent; color: var(--muted); padding: 11px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.25s; }
-  .nav-btn.active { background: var(--green); color: #031A11; font-weight: 700; }
+  .nav-btn { flex: 1; text-align: center; color: var(--muted); padding: 11px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.25s; user-select: none; }
 </style>
 </head>
 <body>
 
+<input type="radio" name="navtab" id="r-feed" checked>
+<input type="radio" name="navtab" id="r-market">
+<input type="radio" name="navtab" id="r-settings">
+
 <div class="header">
   <div class="brand"><div class="dot"></div>Перекуп <span>PRO</span></div>
-  <div class="badge">● Парсер активен</div>
+  <div class="badge" id="parseStatus">● Парсер готов</div>
 </div>
 
-<div id="tab-feed" class="tab active show">
-  <div class="card">
-    <div class="row-top"><span class="tag">📱 iPhone • Казань</span><span class="disc">-22% от рынка</span></div>
-    <div class="title">iPhone 15 Pro 128 ГБ Natural Titanium, идеал</div>
-    <div class="prices">
-      <div><small>Цена продавца</small><b>42 000 ₽</b></div>
-      <div><small>Рынок ~54 000 ₽</small><b class="profit">+12 000 ₽ маржа</b></div>
+<div class="content">
+  <!-- ВКЛАДКА 1: ЛОТЫ -->
+  <div id="tab-feed" class="tab">
+    <div class="card">
+      <div class="row-top"><span class="tag">📱 iPhone • Свежие лоты</span><span class="disc">-18% от рынка</span></div>
+      <div class="title">Выгодные объявления приходят прямо в чат бота мгновенно после публикации на Авито</div>
+      <div class="prices">
+        <div><small>Алгоритм</small><b>Медиана рынка</b></div>
+        <div><small>Порог выгоды</small><b class="profit">От 12% скидки</b></div>
+      </div>
+      <button type="button" class="btn-parse" onclick="toggleParser()">▶️ Запустить / Остановить парсер в боте</button>
     </div>
-    <a href="https://avito.ru" target="_blank" class="btn-go">Открыть на Авито →</a>
+  </div>
+
+  <!-- ВКЛАДКА 2: РЫНОК -->
+  <div id="tab-market" class="tab">
+    <input type="text" class="search" id="q" placeholder="🔍 Поиск модели..." oninput="filterM()">
+    <div class="m-row">
+      <div><b>iphone 15 pro 128</b><br><small>База цен Авито</small></div>
+      <div class="m-right"><b>~52 000 ₽</b><small>ловим &lt; 45 700 ₽</small></div>
+    </div>
+    <div class="m-row">
+      <div><b>iphone 14 pro 128</b><br><small>База цен Авито</small></div>
+      <div class="m-right"><b>~43 000 ₽</b><small>ловим &lt; 37 800 ₽</small></div>
+    </div>
+    <div class="m-row">
+      <div><b>iphone 13 128</b><br><small>База цен Авито</small></div>
+      <div class="m-right"><b>~31 000 ₽</b><small>ловим &lt; 27 200 ₽</small></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
+  <div id="tab-settings" class="tab">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <small style="color:var(--muted)">Ваш тариф</small><br>
+        <b id="planText" style="color:var(--bright)">🎁 Пробный период</b>
+      </div>
+      <button type="button" class="btn-save" onclick="saveSet()">Сохранить</button>
+    </div>
+
+    <div class="label">📍 Город</div>
+    <div class="pills" id="cityPills">
+      <div class="pill active" data-city="kazan" onclick="pickCity(this)">Казань</div>
+      <div class="pill" data-city="moskva" onclick="pickCity(this)">Москва</div>
+      <div class="pill" data-city="sankt-peterburg" onclick="pickCity(this)">СПб</div>
+      <div class="pill" data-city="novosibirsk" onclick="pickCity(this)">Новосибирск</div>
+      <div class="pill" data-city="rossiya" onclick="pickCity(this)">Вся РФ</div>
+    </div>
+
+    <div class="label">📦 Категории</div>
+    <div class="t-card"><span>📱 iPhone</span><label class="sw"><input type="checkbox" value="iphone" checked><span class="sl"></span></label></div>
+    <div class="t-card"><span>🤖 Android</span><label class="sw"><input type="checkbox" value="android" checked><span class="sl"></span></label></div>
+    <div class="t-card"><span>💻 Ноутбуки</span><label class="sw"><input type="checkbox" value="laptops" checked><span class="sl"></span></label></div>
+    <div class="t-card"><span>🚗 Автомобили</span><label class="sw"><input type="checkbox" value="auto" checked><span class="sl"></span></label></div>
+    <div class="t-card"><span>🧥 Одежда</span><label class="sw"><input type="checkbox" value="clothes" checked><span class="sl"></span></label></div>
+    <div class="t-card"><span>👟 Обувь</span><label class="sw"><input type="checkbox" value="shoes" checked><span class="sl"></span></label></div>
   </div>
 </div>
 
-<div id="tab-market" class="tab">
-  <input type="text" class="search" id="q" placeholder="🔍 Поиск модели..." oninput="filterM()">
-  <div class="m-row">
-    <div><b>iphone 15 pro 128</b><br><small>Изучено: 24 шт.</small></div>
-    <div class="m-right"><b>~54 000 ₽</b><small>ловим &lt; 47 500 ₽</small></div>
-  </div>
-  <div class="m-row">
-    <div><b>iphone 13 128</b><br><small>Изучено: 38 шт.</small></div>
-    <div class="m-right"><b>~32 500 ₽</b><small>ловим &lt; 28 600 ₽</small></div>
-  </div>
-</div>
-
-<div id="tab-settings" class="tab">
-  <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-    <div><small style="color:var(--muted)">Тариф</small><br><b style="color:var(--bright)">👑 Перекуп PRO</b></div>
-    <button onclick="saveSet()" style="background:var(--green); color:#031A11; border:none; padding:9px 16px; border-radius:999px; font-weight:700; cursor:pointer;">Сохранить</button>
-  </div>
-  <div class="label">📍 Город</div>
-  <div class="pills">
-    <div class="pill active" data-city="kazan" onclick="pickCity(this)">Казань</div>
-    <div class="pill" data-city="moskva" onclick="pickCity(this)">Москва</div>
-    <div class="pill" data-city="sankt-peterburg" onclick="pickCity(this)">СПб</div>
-    <div class="pill" data-city="novosibirsk" onclick="pickCity(this)">Новосибирск</div>
-    <div class="pill" data-city="rossiya" onclick="pickCity(this)">Вся РФ</div>
-  </div>
-  <div class="label">📦 Категории</div>
-  <div class="t-card"><span>📱 iPhone</span><label class="sw"><input type="checkbox" value="iphone" checked><span class="sl"></span></label></div>
-  <div class="t-card"><span>🤖 Android</span><label class="sw"><input type="checkbox" value="android" checked><span class="sl"></span></label></div>
-  <div class="t-card"><span>💻 Ноутбуки</span><label class="sw"><input type="checkbox" value="laptops" checked><span class="sl"></span></label></div>
-  <div class="t-card"><span>🚗 Автомобили</span><label class="sw"><input type="checkbox" value="auto" checked><span class="sl"></span></label></div>
-  <div class="t-card"><span>🧥 Одежда</span><label class="sw"><input type="checkbox" value="clothes" checked><span class="sl"></span></label></div>
-  <div class="t-card"><span>👟 Обувь</span><label class="sw"><input type="checkbox" value="shoes" checked><span class="sl"></span></label></div>
-</div>
-
+<!-- НИЖНЯЯ ЗАКРУГЛЁННАЯ КАПСУЛА -->
 <div class="nav-wrap">
   <div class="nav">
-    <button type="button" class="nav-btn active" onclick="go('feed', this)">⚡ Лоты</button>
-    <button type="button" class="nav-btn" onclick="go('market', this)">📊 Рынок</button>
-    <button type="button" class="nav-btn" onclick="go('settings', this)">⚙️ Настройки</button>
+    <label for="r-feed" class="nav-btn">⚡ Лоты</label>
+    <label for="r-market" class="nav-btn">📊 Рынок</label>
+    <label for="r-settings" class="nav-btn">⚙️ Настройки</label>
   </div>
 </div>
 
 <script>
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) { tg.ready(); tg.expand(); }
-
-  function go(name, btn) {
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('show', 'active'));
-    const el = document.getElementById('tab-' + name);
-    el.classList.add('active');
-    setTimeout(() => el.classList.add('show'), 20);
+  if (tg) {
+    tg.ready();
+    tg.expand();
   }
+
+  const params = new URLSearchParams(window.location.search);
+  const plan = params.get('plan');
+  const planEl = document.getElementById('planText');
+  if (plan === 'owner') planEl.innerText = '👑 Создатель бота';
+  else if (plan === 'paid') planEl.innerText = '💎 Перекуп PRO';
+  else if (plan === 'trial') planEl.innerText = '🎁 Пробный период';
+  else planEl.innerText = '🎁 Пробный период';
+
+  const botUsername = params.get('bot') || '';
 
   function pickCity(el) {
     document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
@@ -152,8 +197,20 @@
 
   function saveSet() {
     const city = document.querySelector('.pill.active').dataset.city;
-    const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value);
-    if (tg) tg.sendData(JSON.stringify({ action: 'save_settings', city, cats }));
+    const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value).join('-');
+    if (botUsername && tg) {
+      tg.openTelegramLink(`https://t.me{botUsername}?start=cfg_${city}_${cats || 'none'}`);
+      tg.close();
+    } else if (tg) {
+      tg.sendData(JSON.stringify({ action: 'save_settings', city, cats }));
+    }
+  }
+
+  function toggleParser() {
+    if (botUsername && tg) {
+      tg.openTelegramLink(`https://t.me{botUsername}?start=toggleparse`);
+      tg.close();
+    }
   }
 </script>
 </body>
