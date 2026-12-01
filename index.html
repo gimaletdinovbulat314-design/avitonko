@@ -100,7 +100,7 @@
   <div id="tab-market" class="tab">
     <input type="text" class="search" id="q" placeholder="🔍 Поиск модели..." oninput="filterM()">
     <div id="marketList">
-      <div class="m-row"><div><b>Загрузка базы рынка...</b><br><small>Синхронизация с парсером</small></div></div>
+      <div class="m-row"><div><b>База цен рынка</b><br><small>Собирается автоматически при парсинге</small></div></div>
     </div>
   </div>
 
@@ -142,7 +142,7 @@
   if (tg) { tg.ready(); tg.expand(); }
 
   const params = new URLSearchParams(window.location.search);
-  const tk = '9187375214:AAHpKpCRiR5ors2CF5WkeaAFzx9Q4pe6DR4';
+  const tk = 'ВСТАВЬ_СЮДА_ТОКЕН_ВТОРОГО_БОТА_AVITONKO_SYNC_BOT';
   const chatId = -1005912237333;
   const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 9190537003;
 
