@@ -205,7 +205,7 @@
   }
 
   function sendBotCmd(payload) {
-    const link = "https://t.me" + payload;
+    const link = "https:/" + "/t.me/avitonkobot?start=" + payload;
     if (tg && tg.openTelegramLink) {
       tg.openTelegramLink(link);
       tg.close();
