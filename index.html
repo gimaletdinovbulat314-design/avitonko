@@ -63,7 +63,6 @@
   .prices small { display: block; font-size: 11px; color: var(--muted); }
   .prices b { font-size: 15px; }
   .profit { color: var(--bright); }
-  .btn-go { display: block; text-align: center; text-decoration: none; background: var(--green); color: #031A11; font-weight: 700; padding: 11px; border-radius: 999px; font-size: 14px; }
 
   .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0,0,0,0.45); padding: 5px; border-radius: 999px; border: 1px solid var(--border); margin-bottom: 14px; }
   .mode-btn { border: none; background: transparent; color: var(--muted); padding: 9px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.25s; }
@@ -148,7 +147,7 @@
     </div>
   </div>
 
-  <!-- ВКЛАДКА 3: НАСТРОЙКИ (БЕЗ КНОПКИ СОХРАНИТЬ) -->
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ -->
   <div id="tab-settings" class="tab">
     <div class="card">
       <small style="color:var(--muted)">Ваш тариф</small><br>
@@ -183,17 +182,6 @@
 </div>
 
 <script>
-  const BOT_USERNAME = "avitonkobot";
-
-  function sendBotCmd(payload) {
-    const link = "https://t.me" + payload;
-    if (tg && tg.openTelegramLink) {
-      tg.openTelegramLink(link);
-      tg.close();
-    } else {
-      window.location.href = link;
-    }
-  }
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
 
@@ -220,7 +208,7 @@
   }
 
   function sendBotCmd(payload) {
-    const link = `https://t.me{BOT_USERNAME}?start=${payload}`;
+    const link = "https://t.me" + payload;
     if (tg && tg.openTelegramLink) {
       tg.openTelegramLink(link);
       tg.close();
@@ -249,7 +237,7 @@
   function autoSave() {
     const city = document.querySelector('.pill.active').dataset.city;
     const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value).join('-');
-    sendBotCmd(`cfg_${city}_${cats || 'none'}`);
+    sendBotCmd('cfg_' + city + '_' + (cats || 'none'));
   }
 
   function filterM() {
