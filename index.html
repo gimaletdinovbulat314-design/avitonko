@@ -244,11 +244,15 @@
 
   const plan = params.get('plan');
   const remMin = parseInt(params.get('rem') || '0', 10);
+  const plan = params.get('plan');
+  const remMin = parseInt(params.get('rem') || '0', 10);
   const planEl = document.getElementById('planText');
-  if (plan === 'owner') planEl.innerText = '👑 Создатель бота';
-  else if (plan === 'paid') planEl.innerText = '💎 Avitonko PRO';
-  else if (remMin > 0) planEl.innerText = `🎁 Пробный (${Math.floor(remMin/60)} ч ${remMin%60} мин)`;
-  else planEl.innerText = '🎁 Пробный период (2 часа)';
+  if (planEl) {
+    if (plan === 'owner') planEl.innerText = '👑 Создатель бота';
+    else if (plan === 'paid') planEl.innerText = '💎 Avitonko PRO';
+    else if (remMin > 0) planEl.innerText = `🎁 Пробный (${Math.floor(remMin/60)} ч ${remMin%60} мин)`;
+    else planEl.innerText = '🎁 Пробный период (2 часа)';
+  }
 
   let isRunning = false;
   let currentMode = params.get('mode') || 'bot';
@@ -257,6 +261,7 @@
   const parseStatus = document.getElementById('parseStatus');
 
   function renderRunState() {
+    if (!parseBtn || !parseStatus) return;
     if (isRunning) {
       parseBtn.innerText = '⏹ Остановить парсер';
       parseBtn.classList.add('stop');
