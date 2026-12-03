@@ -432,10 +432,21 @@
             </div>
             <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
           </div>
+       `).join('');
+
+        const marketMap = {};
+        lots.forEach(l => {
+          const key = l.title.split(',')[0].slice(0, 32);
+          if (!marketMap[key]) marketMap[key] = { cat: l.cat, market: l.market, price: l.price };
+        });
+        document.getElementById('marketList').innerHTML = Object.entries(marketMap).map(([name, info]) => `
+          <div class="m-row">
+            <div><b>${name}</b><br><small>${info.cat}</small></div>
+            <div class="m-right"><b>~${info.market} ₽</b><small>встречен за ${info.price} ₽</small></div>
+          </div>
         `).join('');
       }
     } catch (e) {}
-  }
 
   loadSavedFilters();
   syncData();
