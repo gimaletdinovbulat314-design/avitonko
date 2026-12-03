@@ -55,13 +55,20 @@
   .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .pill { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 15px; border-radius: 999px; font-size: 13px; cursor: pointer; }
   .pill.active { background: var(--green); color: #031A11; font-weight: 700; }
-  .t-card { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 15px; margin-bottom: 9px; }
+  .t-card { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px 15px; margin-bottom: 8px; }
   .sw { position: relative; width: 46px; height: 26px; }
   .sw input { opacity: 0; width: 0; height: 0; }
   .sl { position: absolute; inset: 0; background: #1F2923; border-radius: 999px; transition: 0.25s; cursor: pointer; }
   .sl:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.25s; }
   input:checked + .sl { background: var(--green); }
   input:checked + .sl:before { transform: translateX(20px); }
+  .pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-pay { border: none; padding: 11px 10px; border-radius: 14px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-stars { background: linear-gradient(135deg, #F59E0B, #D97706); color: #080B09; }
+  .btn-ton { background: rgba(0, 152, 234, 0.2); border: 1px solid rgba(0, 152, 234, 0.45); color: #38BDF8; }
+  .sub-models { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 4px 12px; }
+  .m-chip { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted); padding: 6px 11px; border-radius: 999px; font-size: 11.5px; cursor: pointer; }
+  .m-chip.active { background: rgba(16, 185, 129, 0.22); border-color: var(--green); color: var(--bright); font-weight: 600; }
   .btn-parse { width: 100%; padding: 13px; border-radius: 999px; border: none; background: var(--green); color: #031A11; font-weight: 800; font-size: 14px; cursor: pointer; margin-bottom: 14px; }
   .btn-parse.stop { background: rgba(239, 68, 68, 0.18); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.35); }
   .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px); background: #111613; border: 1px solid var(--green); color: var(--bright); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 10000; opacity: 0; transition: 0.3s; white-space: nowrap; }
@@ -108,6 +115,10 @@
     <div class="card">
       <small style="color:var(--muted)">Ваш тариф</small><br>
       <b id="planText" style="color:var(--bright); font-size:16px;">🎁 Пробный период</b>
+      <div class="pay-grid">
+        <button type="button" class="btn-pay btn-stars" onclick="payStars()">⭐ 500 Звёзд</button>
+        <button type="button" class="btn-pay btn-ton" onclick="payTon()">💎 5 TON (КБ)</button>
+      </div>
     </div>
 
     <div class="label">📍 Город</div>
@@ -119,13 +130,96 @@
       <div class="pill" data-city="rossiya" onclick="pickCity(this)">Вся РФ</div>
     </div>
 
-    <div class="label">📦 Категории</div>
+    <div class="label">📦 Категории и модели</div>
+
     <div class="t-card"><span>📱 iPhone</span><label class="sw"><input type="checkbox" value="iphone" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="sub-models" data-cat="iphone">
+      <div class="m-chip active" onclick="toggleChip(this)">Все модели</div>
+      <div class="m-chip" onclick="toggleChip(this)">iPhone 11</div>
+      <div class="m-chip" onclick="toggleChip(this)">11 Pro / Max</div>
+      <div class="m-chip" onclick="toggleChip(this)">iPhone 12 / mini</div>
+      <div class="m-chip" onclick="toggleChip(this)">12 Pro / Max</div>
+      <div class="m-chip" onclick="toggleChip(this)">iPhone 13 / mini</div>
+      <div class="m-chip" onclick="toggleChip(this)">13 Pro / Max</div>
+      <div class="m-chip" onclick="toggleChip(this)">iPhone 14 / Plus</div>
+      <div class="m-chip" onclick="toggleChip(this)">14 Pro / Max</div>
+      <div class="m-chip" onclick="toggleChip(this)">iPhone 15 / Plus</div>
+      <div class="m-chip" onclick="toggleChip(this)">15 Pro / Max</div>
+      <div class="m-chip" onclick="toggleChip(this)">iPhone 16 / Plus</div>
+      <div class="m-chip" onclick="toggleChip(this)">16 Pro / Max / 16e</div>
+      <div class="m-chip" onclick="toggleChip(this)">iPhone 17 / Air</div>
+      <div class="m-chip" onclick="toggleChip(this)">17 Pro / Max</div>
+    </div>
+
     <div class="t-card"><span>🤖 Android</span><label class="sw"><input type="checkbox" value="android" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="sub-models" data-cat="android">
+      <div class="m-chip active" onclick="toggleChip(this)">Все модели</div>
+      <div class="m-chip" onclick="toggleChip(this)">Samsung Galaxy S21/S22</div>
+      <div class="m-chip" onclick="toggleChip(this)">Samsung Galaxy S23/S24/S25</div>
+      <div class="m-chip" onclick="toggleChip(this)">Samsung Galaxy A / Z Flip / Fold</div>
+      <div class="m-chip" onclick="toggleChip(this)">Xiaomi 12 / 13 / 14 / 15</div>
+      <div class="m-chip" onclick="toggleChip(this)">Redmi Note / Redmi</div>
+      <div class="m-chip" onclick="toggleChip(this)">POCO X / F / M</div>
+      <div class="m-chip" onclick="toggleChip(this)">Google Pixel 6 / 7 / 8 / 9 / 10</div>
+      <div class="m-chip" onclick="toggleChip(this)">OnePlus 9 / 10 / 11 / 12 / 13</div>
+      <div class="m-chip" onclick="toggleChip(this)">Honor Magic / X</div>
+      <div class="m-chip" onclick="toggleChip(this)">Huawei Pura / P / Mate</div>
+      <div class="m-chip" onclick="toggleChip(this)">Nothing Phone</div>
+      <div class="m-chip" onclick="toggleChip(this)">Realme / Vivo / Oppo</div>
+      <div class="m-chip" onclick="toggleChip(this)">ASUS ROG / Sony Xperia</div>
+    </div>
+
     <div class="t-card"><span>💻 Ноутбуки</span><label class="sw"><input type="checkbox" value="laptops" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="sub-models" data-cat="laptops">
+      <div class="m-chip active" onclick="toggleChip(this)">Все модели</div>
+      <div class="m-chip" onclick="toggleChip(this)">MacBook Air/Pro</div>
+      <div class="m-chip" onclick="toggleChip(this)">ASUS ROG / TUF</div>
+      <div class="m-chip" onclick="toggleChip(this)">Lenovo Legion</div>
+      <div class="m-chip" onclick="toggleChip(this)">MSI / Acer / HP</div>
+    </div>
+
     <div class="t-card"><span>🚗 Автомобили</span><label class="sw"><input type="checkbox" value="auto" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="sub-models" data-cat="auto">
+      <div class="m-chip active" onclick="toggleChip(this)">Все авто</div>
+      <div class="m-chip" onclick="toggleChip(this)">Lada / ВАЗ / Granta / Vesta</div>
+      <div class="m-chip" onclick="toggleChip(this)">Kia / Rio / K5 / Sportage</div>
+      <div class="m-chip" onclick="toggleChip(this)">Hyundai / Solaris / Creta</div>
+      <div class="m-chip" onclick="toggleChip(this)">Toyota / Camry / RAV4</div>
+      <div class="m-chip" onclick="toggleChip(this)">Volkswagen / Polo / Tiguan</div>
+      <div class="m-chip" onclick="toggleChip(this)">Skoda / Octavia / Rapid</div>
+      <div class="m-chip" onclick="toggleChip(this)">BMW / Mercedes / Audi</div>
+      <div class="m-chip" onclick="toggleChip(this)">Nissan / Renault / Ford</div>
+      <div class="m-chip" onclick="toggleChip(this)">Chery / Geely / Haval</div>
+      <div class="m-chip" onclick="toggleChip(this)">Mazda / Honda / Mitsubishi</div>
+    </div>
+
     <div class="t-card"><span>🧥 Одежда</span><label class="sw"><input type="checkbox" value="clothes" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="sub-models" data-cat="clothes">
+      <div class="m-chip active" onclick="toggleChip(this)">Вся одежда</div>
+      <div class="m-chip" onclick="toggleChip(this)">Stone Island / C.P. Company</div>
+      <div class="m-chip" onclick="toggleChip(this)">The North Face / Arc'teryx</div>
+      <div class="m-chip" onclick="toggleChip(this)">Nike / Jordan / ACG</div>
+      <div class="m-chip" onclick="toggleChip(this)">Adidas / Originals / Y-3</div>
+      <div class="m-chip" onclick="toggleChip(this)">Carhartt / Dickies / Stussy</div>
+      <div class="m-chip" onclick="toggleChip(this)">Ralph Lauren / Tommy Hilfiger</div>
+      <div class="m-chip" onclick="toggleChip(this)">Supreme / Palace / Bape</div>
+      <div class="m-chip" onclick="toggleChip(this)">Moncler / Canada Goose</div>
+      <div class="m-chip" onclick="toggleChip(this)">Balenciaga / Gucci / Prada</div>
+      <div class="m-chip" onclick="toggleChip(this)">Zara / Massimo Dutti / Uniqlo</div>
+    </div>
+
     <div class="t-card"><span>👟 Обувь</span><label class="sw"><input type="checkbox" value="shoes" checked onchange="autoSave()"><span class="sl"></span></label></div>
+    <div class="sub-models" data-cat="shoes">
+      <div class="m-chip active" onclick="toggleChip(this)">Вся обувь</div>
+      <div class="m-chip" onclick="toggleChip(this)">Nike Dunk / Air Force / Air Max</div>
+      <div class="m-chip" onclick="toggleChip(this)">Air Jordan 1 / 3 / 4 / 11</div>
+      <div class="m-chip" onclick="toggleChip(this)">New Balance 530 / 550 / 9060 / 2002R</div>
+      <div class="m-chip" onclick="toggleChip(this)">Adidas Samba / Gazelle / Campus / Yeezy</div>
+      <div class="m-chip" onclick="toggleChip(this)">Asics Gel-Kayano / Gel-NYC</div>
+      <div class="m-chip" onclick="toggleChip(this)">Salomon XT-6 / Speedcross</div>
+      <div class="m-chip" onclick="toggleChip(this)">Timberland / Dr. Martens</div>
+      <div class="m-chip" onclick="toggleChip(this)">Vans / Converse</div>
+    </div>
   </div>
 </div>
 
@@ -153,7 +247,6 @@
   else planEl.innerText = '🎁 Пробный период';
 
   let isRunning = false;
-  let sessionStart = 0;
   let currentMode = params.get('mode') || 'bot';
 
   const parseBtn = document.getElementById('parseBtn');
@@ -238,11 +331,42 @@
     autoSave();
   }
 
+  function toggleChip(el) {
+    const parent = el.parentElement;
+    const allChip = parent.children[0];
+    if (el === allChip) {
+      Array.from(parent.children).forEach(c => c.classList.remove('active'));
+      allChip.classList.add('active');
+    } else {
+      allChip.classList.remove('active');
+      el.classList.toggle('active');
+      if (!parent.querySelector('.m-chip.active')) allChip.classList.add('active');
+    }
+    autoSave();
+  }
+
   function autoSave() {
     const city = document.querySelector('.pill.active').dataset.city;
     const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value);
-    showToast('✅ Фильтры сохранены');
-    sendQuietCmd({ action: 'set_cfg', city: city, cats: cats });
+    const models = {};
+    document.querySelectorAll('.sub-models').forEach(box => {
+      const active = Array.from(box.querySelectorAll('.m-chip.active')).map(c => c.innerText);
+      if (!active[0].startsWith('Все') && !active[0].startsWith('Вся')) {
+        models[box.dataset.cat] = active;
+      }
+    });
+    showToast('✅ Настройки и модели сохранены');
+    sendQuietCmd({ action: 'set_cfg', city: city, cats: cats, models: models });
+  }
+
+  function payStars() {
+    showToast('⭐ Отправляем счёт на 500 Stars в чат...');
+    sendQuietCmd({ action: 'buy_stars' });
+  }
+
+  function payTon() {
+    showToast('💎 Отправляем счёт на 5 TON в чат...');
+    sendQuietCmd({ action: 'buy_ton' });
   }
 
   function filterM() {
@@ -252,43 +376,37 @@
     });
   }
 
-    async function syncData() {
-    if (currentMode !== 'app') return;
+  async function syncData() {
+    if (currentMode !== 'app' || !tk || tk.includes('ВСТАВЬ')) return;
     const box = document.getElementById('lotsList');
     try {
       const url = ['https:', '//', 'api.telegram.org/bot', tk, '/getUpdates?limit=50'].join('');
       const res = await fetch(url);
       const data = await res.json();
-      if (!data.ok) {
-        box.innerHTML = `<div class="card"><div class="title">Ошибка токена: ${data.description}</div></div>`;
-        return;
-      }
+      if (!data.ok) return;
       const lots = data.result
         .map(u => (u.channel_post || u.message || {}).text || '')
         .filter(t => t.startsWith('LOT:'))
         .map(t => JSON.parse(t.slice(4)))
         .reverse();
-      if (lots.length === 0) {
-        box.innerHTML = `<div class="card"><div class="title">Подключено (обновлений: ${data.result.length}), ждем новый лот...</div></div>`;
-        return;
-      }
-      box.innerHTML = lots.map(l => `
-        <div class="card">
-          ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
-          <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
-          <div class="title">${l.title}</div>
-          <div class="prices">
-            <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-            <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+      if (lots.length > 0) {
+        box.innerHTML = lots.map(l => `
+          <div class="card">
+            ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
+            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+            <div class="title">${l.title}</div>
+            <div class="prices">
+              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+            </div>
+            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
           </div>
-          <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-        </div>
-      `).join('');
-    } catch (e) {
-      box.innerHTML = `<div class="card"><div class="title">Ошибка: ${e.message}</div></div>`;
-    }
+        `).join('');
+      }
+    } catch (e) {}
   }
 
+  syncData();
   setInterval(syncData, 4000);
 </script>
 </body>
