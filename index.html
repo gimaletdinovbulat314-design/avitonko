@@ -243,6 +243,7 @@
   const tk = '9187375214:AAEbnm_gfq7jaTm8m1BC5_d5A_eCjUjeomc';
   const chatId = -1005912237333;
   const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 9190537003;
+  const openTime = Math.floor(Date.now() / 1000) - 5;
 
   const plan = params.get('plan');
   const planEl = document.getElementById('planText');
@@ -389,9 +390,12 @@
       const data = await res.json();
       if (!data.ok) return;
       const lots = data.result
-        .map(u => (u.channel_post || u.message || {}).text || '')
-        .filter(t => t.startsWith('LOT:'))
-        .map(t => JSON.parse(t.slice(4)))
+        .filter(u => {
+          const msg = u.channel_post || u.message;
+          return msg && msg.date >= openTime && msg.text && msg.text.startsWith('LOT:');
+        })
+        .map(u => JSON.parse((u.channel_post || u.message).text.slice(4)))
+        .filter(l => String(l.uid) === String(userId))
         .reverse();
       if (lots.length > 0) {
         box.innerHTML = lots.map(l => `
