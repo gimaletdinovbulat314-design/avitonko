@@ -240,16 +240,18 @@
   if (tg) { tg.ready(); tg.expand(); }
 
   const params = new URLSearchParams(window.location.search);
-  const tk = '9187375214:AAEbnm_gfq7jaTm8m1BC5_d5A_eCjUjeomc';
+  const tk = 'ВСТАВЬ_СЮДА_ТОКЕН_ОТ_AVITONKO_SYNC_BOT';
   const chatId = -1005912237333;
   const userId = params.get('uid') || ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 9190537003);
   const openTime = Math.floor(Date.now() / 1000) - 60;
 
   const plan = params.get('plan');
+  const remMin = parseInt(params.get('rem') || '0', 10);
   const planEl = document.getElementById('planText');
   if (plan === 'owner') planEl.innerText = '👑 Создатель бота';
   else if (plan === 'paid') planEl.innerText = '💎 Avitonko PRO';
-  else planEl.innerText = '🎁 Пробный период';
+  else if (remMin > 0) planEl.innerText = `🎁 Пробный (${Math.floor(remMin/60)} ч ${remMin%60} мин)`;
+  else planEl.innerText = '🎁 Пробный период (2 часа)';
 
   let isRunning = false;
   let currentMode = params.get('mode') || 'bot';
@@ -271,11 +273,6 @@
     }
   }
   renderRunState();
-
-  if (currentMode === 'app') {
-    document.getElementById('mode-bot').classList.remove('active');
-    document.getElementById('mode-app').classList.add('active');
-  }
 
   let toastTimer;
   function showToast(text) {
@@ -312,9 +309,9 @@
 
   function setMode(mode) {
     currentMode = mode;
-    document.getElementById('mode-bot').classList.remove('active');
-    document.getElementById('mode-app').classList.remove('active');
-    document.getElementById('mode-' + mode).classList.add('active');
+    localStorage.setItem('avitonko_mode', mode);
+    document.getElementById('mode-bot').classList.toggle('active', mode === 'bot');
+    document.getElementById('mode-app').classList.toggle('active', mode === 'app');
     showToast(mode === 'app' ? '📱 Лоты только в Mini App' : '💬 Лоты в чат бота');
     sendQuietCmd({ action: 'set_mode', mode: mode });
 
@@ -360,6 +357,7 @@
         models[box.dataset.cat] = active;
       }
     });
+    localStorage.setItem('avitonko_cfg', JSON.stringify({ city, cats, models }));
     showToast('✅ Настройки и модели сохранены');
     sendQuietCmd({ action: 'set_cfg', city: city, cats: cats, models: models });
   }
@@ -379,6 +377,34 @@
     document.querySelectorAll('.m-row').forEach(r => {
       r.style.display = r.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
     });
+  }
+
+  function loadSavedFilters() {
+    const savedMode = localStorage.getItem('avitonko_mode');
+    if (savedMode === 'app' || savedMode === 'bot') {
+      currentMode = savedMode;
+      document.getElementById('mode-bot').classList.toggle('active', savedMode === 'bot');
+      document.getElementById('mode-app').classList.toggle('active', savedMode === 'app');
+    }
+    try {
+      const raw = localStorage.getItem('avitonko_cfg');
+      if (!raw) return;
+      const cfg = JSON.parse(raw);
+      if (cfg.city) {
+        document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.city === cfg.city));
+      }
+      if (Array.isArray(cfg.cats)) {
+        document.querySelectorAll('.t-card input[type="checkbox"]').forEach(cb => cb.checked = cfg.cats.includes(cb.value));
+      }
+      if (cfg.models) {
+        document.querySelectorAll('.sub-models').forEach(box => {
+          const picked = cfg.models[box.dataset.cat];
+          if (picked && picked.length > 0) {
+            Array.from(box.children).forEach(chip => chip.classList.toggle('active', picked.includes(chip.innerText)));
+          }
+        });
+      }
+    } catch (e) {}
   }
 
   async function syncData() {
@@ -414,6 +440,7 @@
     } catch (e) {}
   }
 
+  loadSavedFilters();
   syncData();
   setInterval(syncData, 4000);
 </script>
