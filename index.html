@@ -234,7 +234,7 @@
 
 <script>
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) { tg.ready(); tg.expand(); }
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
   const params = new URLSearchParams(window.location.search);
   const tk = '8645566974:AAFamueIDWlG999ytmMrQGq838tavvOv9_Q';
@@ -242,8 +242,6 @@
   const userId = params.get('uid') || ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 9190537003);
   const openTime = Math.floor(Date.now() / 1000) - 60;
 
-  const plan = params.get('plan');
-  const remMin = parseInt(params.get('rem') || '0', 10);
   const plan = params.get('plan');
   const remMin = parseInt(params.get('rem') || '0', 10);
   const planEl = document.getElementById('planText');
@@ -279,6 +277,7 @@
   let toastTimer;
   function showToast(text) {
     const el = document.getElementById('toast');
+    if (!el) return;
     el.innerText = text;
     el.classList.add('show');
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
@@ -290,7 +289,7 @@
     if (!tk || tk.includes('ВСТАВЬ')) return;
     cmdObj.user_id = userId;
     const msg = encodeURIComponent('CMD:' + JSON.stringify(cmdObj));
-    new Image().src = ['https:', '//', 'api.telegram.org/bot', tk, '/sendMessage?chat_id=', chatId, '&text=', msg].join('');
+    new Image().src = 'https://telegram.org' + tk + '/sendMessage?chat_id=' + chatId + '&text=' + msg;
   }
 
   function toggleParser() {
@@ -316,7 +315,6 @@
     document.getElementById('mode-app').classList.toggle('active', mode === 'app');
     showToast(mode === 'app' ? '📱 Лоты только в Mini App' : '💬 Лоты в чат бота');
     sendQuietCmd({ action: 'set_mode', mode: mode });
-
     if (mode === 'bot') {
       document.getElementById('lotsList').innerHTML = `
         <div class="card">
@@ -326,6 +324,128 @@
       `;
     } else {
       syncData();
+    }
+  }
+
+  function pickCity(el) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    autoSave();
+  }
+
+  function toggleChip(el) {
+    const parent = el.parentElement;
+    const allChip = parent.children[0];
+    if (el === allChip) {
+      Array.from(parent.children).forEach(c => c.classList.remove('active'));
+      allChip.classList.add('active');
+    } else {
+      allChip.classList.remove('active');
+      el.classList.toggle('active');
+      if (!parent.querySelector('.m-chip.active')) allChip.classList.add('active');
+    }
+    autoSave();
+  }
+
+  function autoSave() {
+    const city = document.querySelector('.pill.active').dataset.city;
+    const cats = Array.from(document.querySelectorAll('.t-card input:checked')).map(i => i.value);
+    const models = {};
+    document.querySelectorAll('.sub-models').forEach(box => {
+      const active = Array.from(box.querySelectorAll('.m-chip.active')).map(c => c.innerText);
+      if (!active[0].startsWith('Все') && !active[0].startsWith('Вся')) models[box.dataset.cat] = active;
+    });
+    localStorage.setItem('avitonko_cfg', JSON.stringify({ city, cats, models }));
+    showToast('✅ Настройки и модели сохранены');
+    sendQuietCmd({ action: 'set_cfg', city: city, cats: cats, models: models });
+  }
+
+  function payStars() {
+    showToast('⭐ Отправляем счёт на 500 Stars в чат...');
+    sendQuietCmd({ action: 'buy_stars' });
+  }
+
+  function payTon() {
+    showToast('💎 Отправляем счёт на 5 TON в чат...');
+    sendQuietCmd({ action: 'buy_ton' });
+  }
+
+  function filterM() {
+    const val = document.getElementById('q').value.toLowerCase();
+    document.querySelectorAll('.m-row').forEach(r => {
+      r.style.display = r.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
+    });
+  }
+
+  function loadSavedFilters() {
+    const savedMode = localStorage.getItem('avitonko_mode');
+    if (savedMode === 'app' || savedMode === 'bot') {
+      currentMode = savedMode;
+      document.getElementById('mode-bot').classList.toggle('active', savedMode === 'bot');
+      document.getElementById('mode-app').classList.toggle('active', savedMode === 'app');
+    }
+    try {
+      const raw = localStorage.getItem('avitonko_cfg');
+      if (!raw) return;
+      const cfg = JSON.parse(raw);
+      if (cfg.city) document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.city === cfg.city));
+      if (Array.isArray(cfg.cats)) document.querySelectorAll('.t-card input[type="checkbox"]').forEach(cb => cb.checked = cfg.cats.includes(cb.value));
+      if (cfg.models) {
+        document.querySelectorAll('.sub-models').forEach(box => {
+          const picked = cfg.models[box.dataset.cat];
+          if (picked && picked.length > 0) Array.from(box.children).forEach(chip => chip.classList.toggle('active', picked.includes(chip.innerText)));
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function syncData() {
+    if (currentMode !== 'app' || !tk || tk.includes('ВСТАВЬ')) return;
+    const box = document.getElementById('lotsList');
+    try {
+      const url = 'https://telegram.org' + tk + '/getUpdates?limit=50';
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.ok) return;
+      const lots = data.result
+        .filter(u => {
+          const msg = u.channel_post || u.message;
+          return msg && msg.date >= openTime && msg.text && msg.text.startsWith('LOT:');
+        })
+        .map(u => JSON.parse((u.channel_post || u.message).text.slice(4)))
+        .filter(l => String(l.uid) === String(userId))
+        .reverse();
+      if (lots.length > 0) {
+        box.innerHTML = lots.map(l => `
+          <div class="card">
+            ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
+            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+            <div class="title">${l.title}</div>
+            <div class="prices">
+              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+            </div>
+            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
+          </div>
+        `).join('');
+
+        const marketMap = {};
+        lots.forEach(l => {
+          const key = l.title.split(',')[0].slice(0, 32);
+          if (!marketMap[key]) marketMap[key] = { cat: l.cat, market: l.market, price: l.price };
+        });
+        document.getElementById('marketList').innerHTML = Object.entries(marketMap).map(([name, info]) => `
+          <div class="m-row">
+            <div><b>${name}</b><br><small>${info.cat}</small></div>
+            <div class="m-right"><b>~${info.market} ₽</b><small>встречен за ${info.price} ₽</small></div>
+          </div>
+        `).join('');
+      }
+    } catch (e) {}
+  }
+
+  loadSavedFilters();
+  syncData();
     }
   }
 
