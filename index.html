@@ -404,44 +404,44 @@
     const box = document.getElementById('lotsList');
     try {
       const url = 'https://telegram.org' + tk + '/getUpdates?limit=50';
-      const res = await fetch(url);
-      const data = await res.json();
-      if (!data.ok) return;
-      const lots = data.result
-        .filter(u => {
-          const msg = u.channel_post || u.message;
-          return msg && msg.date >= openTime && msg.text && msg.text.startsWith('LOT:');
-        })
-        .map(u => JSON.parse((u.channel_post || u.message).text.slice(4)))
-        .filter(l => String(l.uid) === String(userId))
-        .reverse();
-      if (lots.length > 0) {
-        box.innerHTML = lots.map(l => `
-          <div class="card">
-            ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
-            <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
-            <div class="title">${l.title}</div>
-            <div class="prices">
-              <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
-              <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
-            </div>
-            <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
-          </div>
-        `).join('');
+   const res = await fetch(url);
+   const data = await res.json();
+   if (!data.ok) return;
+   const lots = data.result
+     .filter(u => {
+       const msg = u.channel_post || u.message;
+       return msg && msg.date >= openTime && msg.text && msg.text.startsWith('LOT:');
+     })
+     .map(u => JSON.parse((u.channel_post || u.message).text.slice(4)))
+     .filter(l => String(l.uid) === String(userId))
+     .reverse();
+   if (lots.length > 0) {
+     box.innerHTML = lots.map(l => `
+       <div class="card">
+         ${l.img ? `<img src="${l.img}" class="lot-img" loading="lazy">` : ''}
+         <div class="row-top"><span class="tag">${l.cat} • ${l.city} (${l.time})</span><span class="disc">-${l.disc}% от рынка</span></div>
+         <div class="title">${l.title}</div>
+         <div class="prices">
+           <div><small>Цена продавца</small><b>${l.price} ₽</b></div>
+           <div><small>Рынок ~${l.market} ₽</small><b class="profit">+${l.profit} ₽ маржа</b></div>
+         </div>
+         <a href="${l.url}" target="_blank" class="btn-go">Открыть на Авито →</a>
+       </div>
+     `).join('');
 
-        const marketMap = {};
-        lots.forEach(l => {
-          const key = l.title.split(',')[0].slice(0, 32);
-          if (!marketMap[key]) marketMap[key] = { cat: l.cat, market: l.market, price: l.price };
-        });
-        document.getElementById('marketList').innerHTML = Object.entries(marketMap).map(([name, info]) => `
-          <div class="m-row">
-            <div><b>${name}</b><br><small>${info.cat}</small></div>
-            <div class="m-right"><b>~${info.market} ₽</b><small>встречен за ${info.price} ₽</small></div>
-          </div>
-        `).join('');
-      }
-    } catch (e) {}
+     const marketMap = {};
+     lots.forEach(l => {
+       const key = l.title.split(',')[0].slice(0, 32);
+       if (!marketMap[key]) marketMap[key] = { cat: l.cat, market: l.market, price: l.price };
+     });
+     document.getElementById('marketList').innerHTML = Object.entries(marketMap).map(([name, info]) => `
+       <div class="m-row">
+         <div><b>${name}</b><br><small>${info.cat}</small></div>
+         <div class="m-right"><b>~${info.market} ₽</b><small>встречен за ${info.price} ₽</small></div>
+       </div>
+     `).join('');
+   }
+ } catch (e) {}
   }
 
   loadSavedFilters();
